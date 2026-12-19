@@ -1,0 +1,26 @@
+{
+  "name": "vienna-latex",
+  "version": "0.1.0",
+  "description": "LaTeX for Vienna: documents compiled in the browser (XeTeX, by GlyphTeX), a preview with SyncTeX, the outline, labels, citations and completion",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "bun scripts/vienna.ts packages",
+    "build": "bun node_modules/@aufbau/vienna-plugin/src/cli.ts build . dist",
+    "check": "tsc --noEmit",
+    "test": "bun test tests/*.test.ts",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "validate": "bun run check && bun run test && biome ci .",
+    "e2e": "bun scripts/vienna.ts e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.2",
+    "@types/bun": "^1.4.5",
+    "glyphtex-engine": "0.1.7",
+    "pdfjs-dist": "6.5.438",
+    "typescript": "^7.0.2",
+    "vscode-languageserver-protocol": "3.18.7"
+  }
+}

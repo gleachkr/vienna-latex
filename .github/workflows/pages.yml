@@ -1,0 +1,51 @@
+# Test the plugin (unit tests, then its scenarios in Vienna, built as
+# Pages serves it, in Chromium and Firefox), build it with Nix, and
+# publish it to GitHub Pages, on every push to main. The repository's
+# Pages source must be set to "GitHub Actions" (Settings → Pages).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.13
+      # Also checks out the Vienna flake.lock pins into .vienna/, and
+      # copies its packages in (scripts/vienna.ts).
+      - run: bun install --frozen-lockfile
+      - run: bun run validate
+      # Vienna's runner, from that checkout, with this plugin's scenarios.
+      # The runner image has both browsers.
+      - run: bun run e2e --site
+      - uses: cachix/install-nix-action@v31
+      - run: nix build && cp -RL result site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
