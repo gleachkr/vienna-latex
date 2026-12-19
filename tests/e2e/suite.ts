@@ -141,6 +141,27 @@ const scenarios: Scenario[] = [
       await page.screenshot(
         `${import.meta.dir}/out/${context.browser}/latex.png`,
       );
+      // The page loaded again: the plugin, allowed already, compiles the
+      // document before the preview is first shown. Shown then, it's drawn,
+      // not left saying it's starting (the view's first word came after
+      // the drawing, and stopped it).
+      await page.reload();
+      await page.waitFor(
+        currentIs("paper/sections/intro.tex"),
+        "intro.tex open again",
+      );
+      await Bun.sleep(10_000);
+      await page.press("k", "ctrl");
+      await page.waitFor(
+        "!document.querySelector('#palette').hidden",
+        "the palette",
+      );
+      await page.type("Show Preview");
+      await page.press("Enter");
+      await waitForPreview(
+        (p) => p.pages === 1 && p.title === "paper/main.tex",
+        "main.tex drawn, the preview first shown after it compiled",
+      );
       // An error in the section: on its line, in intro.tex; the drawing dims.
       await page.caret("everything");
       await page.type("\\nope ");

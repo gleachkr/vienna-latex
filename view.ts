@@ -275,6 +275,10 @@ new ResizeObserver(() => {
   }, 150);
 }).observe(pages);
 
+// First, before the worker's messages: those already sent come as soon
+// as there's a listener, and a word after them would stop a drawing.
+note("Starting LaTeX…");
+
 vienna.onMessage((message) => {
   switch (message.kind) {
     case "pdf": {
@@ -300,5 +304,3 @@ vienna.onMessage((message) => {
       return;
   }
 });
-
-note("Starting LaTeX…");
