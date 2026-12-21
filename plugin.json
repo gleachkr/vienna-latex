@@ -126,6 +126,11 @@
       "url": "https://cdn.jsdelivr.net/npm/glyphtex-engine@0.1.7/wasm/packs/pack-mnras.tar.gz",
       "sha256": "fbb6faf7d9834e0f328d9b1268f913587b755b7e82d686326d37d95462b12ad7",
       "size": 29183
+    },
+    {
+      "url": "texlab/texlab_bg.wasm",
+      "sha256": "0f9bb385ab8576389ff607ce56ad72d1e2d469d45b3a6f75c9034c9c4cafbc90",
+      "size": 10130826
     }
   ],
   "views": [

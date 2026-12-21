@@ -1,9 +1,11 @@
 // THIRD-PARTY-NOTICES.md: the packages the built plugin bundles, each
 // with its licence's text, as their licences ask of copies: the packages
 // it imports, and what those depend on, read from node_modules; a few
-// listed may not end up in the bundle, which does no harm. Files it pins
-// and Vienna downloads (the TeX engine's WebAssembly, TeX's files) aren't
-// ours to list: they come from their own hosts.
+// listed may not end up in the bundle, which does no harm; and TexLab's
+// WebAssembly, served with it, a section of its own (texlab/NOTICES.md,
+// which its build writes). Files it pins and Vienna downloads (the TeX
+// engine's WebAssembly, TeX's files) aren't ours to list: they come from
+// their own hosts.
 //
 //   bun scripts/notices.ts          write it
 //   tests/notices.test.ts           checks it's current
@@ -69,12 +71,13 @@ export async function notices(): Promise<string> {
     if (p.text) lines.push("`````text", p.text, "`````", "");
     else
       lines.push(
-        /^Apache-2\.0$/.test(p.license)
-          ? "The package has no licence file; the Apache License 2.0's text is in LICENSE."
-          : `The package has no licence file; see its own for ${p.license}'s terms.`,
+        `The package has no licence file; see its own for ${p.license}'s terms.`,
         "",
       );
   }
+  // A section of its own (its headings are written so).
+  const texlab = await Bun.file(join(ROOT, "texlab/NOTICES.md")).text();
+  lines.push(texlab.trim(), "");
   return lines.join("\n");
 }
 

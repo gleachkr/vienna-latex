@@ -1,9 +1,10 @@
 // The LaTeX plugin's worker: a language server for .tex files that compiles
 // each document (a .tex file with a \documentclass, project.ts) after
 // edits, reports TeX's errors and warnings on the files, and draws the one
-// reaching the caret's file in the Preview view. It answers the editor's
-// requests too (features.ts): outline, labels, citations, completion,
-// highlighting.
+// reaching the caret's file in the Preview view. The editor's requests are
+// TexLab's (texlab.ts), which reads the files as they're typed: outline,
+// labels, citations, completion, highlighting, and what's wrong before TeX
+// runs, reported with TeX's own.
 //
 // The engine is GlyphTeX (glyphtex-engine): Tectonic, so XeTeX, xdvipdfmx
 // and BibTeX, compiled to WebAssembly, with its TeX bundle and package
@@ -21,18 +22,6 @@ import type { WorkerVienna } from "@aufbau/vienna-plugin";
 import type * as lsp from "vscode-languageserver-protocol";
 import type { Compiled, EngineReply, EngineRequest } from "./engine";
 import engineSource from "./engine.ts?worker";
-import {
-  completion,
-  definition,
-  hover,
-  Index,
-  LEGEND,
-  prepareRename,
-  references,
-  rename,
-  symbols,
-  tokens,
-} from "./features";
 import type { FromView, ToView } from "./messages";
 import {
   diagnosticsOf,
@@ -45,6 +34,7 @@ import {
   neededOf,
   pathOf,
   projectPath,
+  rangeIn,
   rootProblem,
   rootsOf,
   type TexDiagnostic,
@@ -58,6 +48,7 @@ import {
   sourceAt,
   tagsFromLog,
 } from "./synctex";
+import { Server, WASM } from "./texlab";
 
 declare const vienna: WorkerVienna;
 
@@ -217,17 +208,18 @@ function end(engine: Engine, why: Error): void {
 }
 
 async function start(): Promise<Engine> {
-  pinned ??= vienna
-    .resources()
-    .then(
-      (all) =>
-        new Map(
-          [...all].map(([url, bytes]) => [
+  pinned ??= vienna.resources().then(
+    (all) =>
+      new Map(
+        [...all]
+          // TexLab's is the worker's, not the engine's.
+          .filter(([url]) => url !== WASM)
+          .map(([url, bytes]) => [
             url.split("/").pop() ?? url,
             new Uint8Array(bytes),
           ]),
-        ),
-    );
+      ),
+  );
   const resources = await pinned;
   engineUrl ??= URL.createObjectURL(
     new Blob([engineSource], { type: "text/javascript" }),
@@ -573,8 +565,131 @@ function interrupt(): void {
 /** The text files' texts, by path, kept with `files`. */
 const textMap = new Map<string, string>();
 const texts = () => textMap;
-/** The files scanned for the language features (features.ts). */
-const index = new Index(texts);
+
+/** TexLab, once started; null if it couldn't be. */
+let texlab: Server | null = null;
+/** What TexLab finds wrong in the files, by path, as of their versions. */
+const lint = new Map<
+  string,
+  { version?: number; diagnostics: lsp.Diagnostic[] }
+>();
+let linting: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * TexLab, asked something; null if it isn't running. One that crashed (a
+ * panic in Rust, after which every call fails) is stopped, and Vienna told
+ * (`vienna/failed`), to offer a restart: TeX still compiles meanwhile. Another error is thrown on, if `rethrow`, else let
+ * be, so what the worker does next (compiling) is still done.
+ */
+function useTexLab<T>(use: (server: Server) => T, rethrow = false): T | null {
+  if (!texlab) return null;
+  try {
+    return use(texlab);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (
+      error instanceof WebAssembly.RuntimeError ||
+      message.includes("recursive use of an object")
+    ) {
+      texlab = null;
+      lint.clear();
+      publish();
+      // Vienna offers to restart the plugin, which starts TexLab afresh.
+      send({
+        method: "vienna/failed",
+        params: {
+          message: `TexLab crashed (${message}); TeX still compiles`,
+        },
+      });
+      return null;
+    }
+    if (rethrow) throw error;
+    return null;
+  }
+}
+
+/** TexLab's diagnostics, a moment after typing, with TeX's. */
+function scheduleLint(): void {
+  clearTimeout(linting);
+  linting = setTimeout(() => {
+    const all = useTexLab((server) => server.diagnostics());
+    if (!all) return;
+    for (const { uri, diagnostics } of all) {
+      const path = pathOf(uri, root);
+      if (path === null) continue;
+      if (diagnostics.length)
+        lint.set(path, { version: files.get(path)?.version, diagnostics });
+      else lint.delete(path);
+    }
+    publish();
+  }, 150);
+}
+
+/** The editor's requests TexLab answers. */
+const FEATURES = new Set([
+  "textDocument/documentSymbol",
+  "textDocument/definition",
+  "textDocument/references",
+  "textDocument/prepareRename",
+  "textDocument/rename",
+  "textDocument/hover",
+  "textDocument/completion",
+  "completionItem/resolve",
+  "textDocument/documentHighlight",
+  "textDocument/foldingRange",
+  "textDocument/documentLink",
+  "textDocument/formatting",
+  "textDocument/semanticTokens/full",
+  "workspace/symbol",
+]);
+
+/**
+ * URIs in an answer as Vienna writes them (TexLab writes its own, the
+ * percent signs' letters in capitals, say), so they name its files.
+ */
+function ours(value: unknown): unknown {
+  if (typeof value === "string")
+    return value.startsWith("file:") ? oursUri(value) : value;
+  if (Array.isArray(value)) return value.map(ours);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([key, v]) => [
+        key.startsWith("file:") ? oursUri(key) : key,
+        ours(v),
+      ]),
+    );
+  return value;
+}
+
+function oursUri(uri: string): string {
+  const path = pathOf(uri, root) ?? pathOf(uri, decodeURI(root));
+  return path === null ? uri : uriOf(path, root);
+}
+
+/** TexLab, from its WebAssembly; null, and said why, if it won't start. */
+async function startTexLab(
+  initialize: lsp.InitializeParams,
+): Promise<Server | null> {
+  try {
+    const wasm = await vienna.resource(WASM);
+    return await Server.start(wasm, {
+      ...initialize,
+      workspaceFolders: initialize.workspaceFolders ?? [
+        { uri: root, name: "project" },
+      ],
+    });
+  } catch (error) {
+    // Said: TeX still compiles, but the editor has no LaTeX features.
+    send({
+      method: "window/showMessage",
+      params: {
+        type: 1,
+        message: `TexLab didn't start: ${error instanceof Error ? error.message : error}`,
+      },
+    });
+    return null;
+  }
+}
 
 let busy: Promise<void> | null = null;
 let again = false;
@@ -722,16 +837,16 @@ function publish(): void {
   for (const report of reports.values())
     for (const [path, list] of report.files)
       add(path, report.versions.get(path), list);
+  for (const [path, { version, diagnostics }] of lint)
+    add(path, version, diagnostics);
   // Root comments naming no document.
   for (const [path, text] of textMap) {
     if (!isTex(path)) continue;
     const problem = rootProblem(path, text, textMap);
     if (!problem) continue;
-    const lines = index.texFile(path)?.lines;
-    if (!lines) continue;
     add(path, files.get(path)?.version, [
       {
-        range: lines.range(problem),
+        range: rangeIn(text, problem.from, problem.to),
         severity: 2,
         source: "LaTeX",
         message: problem.message,
@@ -842,43 +957,6 @@ function fromView(message: FromView): void {
   }).catch(() => {});
 }
 
-/** A language feature's answer, about a file (features.ts). */
-function feature(
-  method: string,
-  path: string,
-  params: {
-    position: lsp.Position;
-    context?: { includeDeclaration?: boolean };
-    newName?: string;
-  },
-): unknown {
-  switch (method) {
-    case "textDocument/documentSymbol":
-      return symbols(index, path);
-    case "textDocument/definition":
-      return definition(index, root, path, params.position);
-    case "textDocument/references":
-      return references(
-        index,
-        root,
-        path,
-        params.position,
-        params.context?.includeDeclaration ?? true,
-      );
-    case "textDocument/prepareRename":
-      return prepareRename(index, path, params.position);
-    case "textDocument/rename":
-      return rename(index, root, path, params.position, params.newName ?? "");
-    case "textDocument/hover":
-      return hover(index, path, params.position);
-    case "textDocument/completion":
-      return completion(index, path, params.position);
-    case "textDocument/semanticTokens/full":
-      return tokens(index, path);
-  }
-  return null;
-}
-
 /** "Export PDF": the PDF of the document reaching the caret's file. */
 async function exportPdf(): Promise<void> {
   await update();
@@ -918,27 +996,47 @@ port.onmessage = (event) => {
     else then?.resolve(message.result);
     return;
   }
+  if (FEATURES.has(method)) {
+    try {
+      send({
+        id,
+        result: ours(
+          useTexLab((server) => server.request(method, params), true),
+        ),
+      });
+    } catch (error) {
+      send({
+        id,
+        error: {
+          code: -32603,
+          message: String(error instanceof Error ? error.message : error),
+        },
+      });
+    }
+    return;
+  }
   switch (method) {
     case "initialized":
       return;
     case "initialize":
       if (typeof params?.rootUri === "string") root = params.rootUri;
-      send({
-        id,
-        result: {
-          capabilities: {
-            textDocumentSync: 1,
-            executeCommandProvider: { commands: [EXPORT_PDF] },
-            documentSymbolProvider: true,
-            definitionProvider: true,
-            referencesProvider: true,
-            renameProvider: { prepareProvider: true },
-            hoverProvider: true,
-            completionProvider: { triggerCharacters: ["\\", "{", ","] },
-            semanticTokensProvider: { legend: LEGEND, full: true },
+      // TexLab's features with the plugin's own: whole texts synced (the
+      // engine's are whole), and no inlay hints, which Vienna doesn't show.
+      void startTexLab(params).then((server) => {
+        texlab = server;
+        const { inlayHintProvider: _, ...features } =
+          server?.capabilities ?? {};
+        send({
+          id,
+          result: {
+            capabilities: {
+              ...features,
+              textDocumentSync: 1,
+              executeCommandProvider: { commands: [EXPORT_PDF] },
+            },
+            serverInfo: { name: "latex", version: "0.1.0" },
           },
-          serverInfo: { name: "latex", version: "0.1.0" },
-        },
+        });
       });
       return;
     case "textDocument/didOpen": {
@@ -947,7 +1045,8 @@ port.onmessage = (event) => {
       if (path === null) return;
       files.set(path, { text, version });
       textMap.set(path, text);
-      index.changed();
+      useTexLab((server) => server.notify(method, params));
+      scheduleLint();
       dirty.add(path);
       schedule();
       return;
@@ -959,7 +1058,8 @@ port.onmessage = (event) => {
       if (path === null || typeof text !== "string") return;
       files.set(path, { text, version: params.textDocument.version });
       textMap.set(path, text);
-      index.changed();
+      useTexLab((server) => server.notify(method, params));
+      scheduleLint();
       dirty.add(path);
       if (isTex(path)) edited = path;
       interrupt();
@@ -969,9 +1069,16 @@ port.onmessage = (event) => {
     case "textDocument/didClose": {
       const path = pathOf(params.textDocument.uri, root);
       if (path === null) return;
+      // Gone from the project (Vienna opens every file).
       files.delete(path);
       textMap.delete(path);
-      index.changed();
+      lint.delete(path);
+      useTexLab((server) =>
+        server.notify("workspace/didDeleteFiles", {
+          files: [{ uri: params.textDocument.uri }],
+        }),
+      );
+      scheduleLint();
       dirty.add(path);
       schedule();
       return;
@@ -993,31 +1100,6 @@ port.onmessage = (event) => {
           }),
       );
       return;
-    case "textDocument/documentSymbol":
-    case "textDocument/definition":
-    case "textDocument/references":
-    case "textDocument/prepareRename":
-    case "textDocument/rename":
-    case "textDocument/hover":
-    case "textDocument/completion":
-    case "textDocument/semanticTokens/full": {
-      const path = pathOf(params.textDocument.uri, root);
-      try {
-        send({
-          id,
-          result: path === null ? null : feature(method, path, params),
-        });
-      } catch (error) {
-        send({
-          id,
-          error: {
-            code: -32603,
-            message: String(error instanceof Error ? error.message : error),
-          },
-        });
-      }
-      return;
-    }
     case "vienna/view/didOpen":
       views.add(params.view);
       shown = null;

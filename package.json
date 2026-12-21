@@ -2,7 +2,7 @@
   "name": "vienna-latex",
   "version": "0.1.0",
   "description": "LaTeX for Vienna: documents compiled in the browser (XeTeX, by GlyphTeX), a preview with SyncTeX, the outline, labels, citations and completion",
-  "license": "Apache-2.0",
+  "license": "GPL-3.0-only",
   "private": true,
   "type": "module",
   "scripts": {

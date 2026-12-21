@@ -1,0 +1,2153 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 6805418..8179125 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -34,29 +34,30 @@ checksum = "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299"
+ 
+ [[package]]
+ name = "anstream"
+-version = "0.6.11"
++version = "1.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6e2e1ebcb11de5c03c67de28a7df593d32191b44939c482e97702baaaa6ab6a5"
++checksum = "85c097ce94629611e0a15ef1078a2fe2ce3b4a0f4b44708e85eeb09dd5f188eb"
+ dependencies = [
+  "anstyle",
+  "anstyle-parse",
+  "anstyle-query",
+  "anstyle-wincon",
+  "colorchoice",
++ "is_terminal_polyfill",
+  "utf8parse",
+ ]
+ 
+ [[package]]
+ name = "anstyle"
+-version = "1.0.8"
++version = "1.0.15"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1bec1de6f59aedf83baf9ff929c98f2ad654b97c9510f4e70cf6f661d49fd5b1"
++checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
+ 
+ [[package]]
+ name = "anstyle-parse"
+-version = "0.2.1"
++version = "1.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "938874ff5980b03a87c5524b3ae5b59cf99b1d6bc836848df7bc5ada9643c333"
++checksum = "a0571a23d2188b4aae7adc1df454cc81d6232cf37674fa717ac119f6c74d0dc1"
+ dependencies = [
+  "utf8parse",
+ ]
+@@ -72,12 +73,13 @@ dependencies = [
+ 
+ [[package]]
+ name = "anstyle-wincon"
+-version = "3.0.1"
++version = "3.0.12"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f0699d10d2f4d628a98ee7b57b289abbc98ff3bad977cb3152709d4bf2330628"
++checksum = "2c2d00c1b2d84cef823d89d4da02ad8ff1e76c969e029da990b40f16dc834221"
+ dependencies = [
+  "anstyle",
+- "windows-sys 0.48.0",
++ "once_cell_polyfill",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -97,7 +99,7 @@ name = "base-db"
+ version = "0.0.0"
+ dependencies = [
+  "bibtex-utils",
+- "dirs",
++ "dirs 6.0.0",
+  "distro",
+  "itertools 0.14.0",
+  "line-index",
+@@ -264,9 +266,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "clap"
+-version = "4.5.57"
++version = "4.6.10"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "6899ea499e3fb9305a65d5ebf6e3d2248c5fab291f300ad0a704fbe142eae31a"
++checksum = "50066ca966813ca8957ee15361752f19424a8ff620dbe9c8993d9f99d99b04b3"
+ dependencies = [
+  "clap_builder",
+  "clap_derive",
+@@ -274,9 +276,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "clap_builder"
+-version = "4.5.57"
++version = "4.6.10"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "7b12c8b680195a62a8364d16b8447b01b6c2c8f9aaf68bee653be34d4245e238"
++checksum = "a0ed97c96ef4efb3cc84e09fa388df4463e7cc3224ec38d7b1d9e45749333590"
+ dependencies = [
+  "anstream",
+  "anstyle",
+@@ -284,23 +286,42 @@ dependencies = [
+  "strsim",
+ ]
+ 
++[[package]]
++name = "clap_complete"
++version = "4.6.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a35200383f20018d41c14d1ab19c1727c697f544492143f7d93aa39f0187848"
++dependencies = [
++ "clap",
++]
++
+ [[package]]
+ name = "clap_derive"
+-version = "4.5.55"
++version = "4.6.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a92793da1a46a5f2a02a6f4c46c6496b28c43638adea8306fcb0caa1634f24e5"
++checksum = "b4c174f11f949b9ca8c60580925e282b9cbd5454750e506f08648b2038080cd7"
+ dependencies = [
+  "heck",
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 3.0.10",
+ ]
+ 
+ [[package]]
+ name = "clap_lex"
+-version = "0.7.4"
++version = "1.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f46ad14479a25103f283c0f10005961cf086d8dc42205bb44c46ac563475dca6"
++checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
++
++[[package]]
++name = "clap_mangen"
++version = "0.2.33"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7e30ffc187e2e3aeafcd1c6e2aa416e29739454c0ccaa419226d5ecd181f2d78"
++dependencies = [
++ "clap",
++ "roff",
++]
+ 
+ [[package]]
+ name = "colorchoice"
+@@ -308,6 +329,16 @@ version = "1.0.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "acbf1af155f9b9ef647e42cdc158db4b64a1b61f743629225fde6f3e0be2a7c7"
+ 
++[[package]]
++name = "colored"
++version = "2.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "117725a109d387c937a1533ce01b450cbde6b88abceea8473c4d7a85853cda3c"
++dependencies = [
++ "lazy_static",
++ "windows-sys 0.59.0",
++]
++
+ [[package]]
+ name = "commands"
+ version = "0.0.0"
+@@ -498,13 +529,34 @@ dependencies = [
+  "url",
+ ]
+ 
++[[package]]
++name = "dirs"
++version = "5.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "44c45a9d03d6676652bcb5e724c7e988de1acad23a711b5217ab9cbecbec2225"
++dependencies = [
++ "dirs-sys 0.4.1",
++]
++
+ [[package]]
+ name = "dirs"
+ version = "6.0.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c3e8aa94d75141228480295a7d0e7feb620b1a5ad9f12bc40be62411e38cce4e"
+ dependencies = [
+- "dirs-sys",
++ "dirs-sys 0.5.0",
++]
++
++[[package]]
++name = "dirs-sys"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "520f05a5cbd335fae5a99ff7a6ab8627577660ee5cfd6a94a6a929b52ff0321c"
++dependencies = [
++ "libc",
++ "option-ext",
++ "redox_users 0.4.6",
++ "windows-sys 0.48.0",
+ ]
+ 
+ [[package]]
+@@ -515,8 +567,8 @@ checksum = "e01a3366d27ee9890022452ee61b2b63a67e6f13f58900b651ff5665f0bb1fab"
+ dependencies = [
+  "libc",
+  "option-ext",
+- "redox_users",
+- "windows-sys 0.60.2",
++ "redox_users 0.5.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -527,7 +579,7 @@ checksum = "97369cbbc041bc366949bc74d34658d6cda5621039731c6310521892a3a20ae0"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -568,6 +620,35 @@ dependencies = [
+  "encoding_rs",
+ ]
+ 
++[[package]]
++name = "env_filter"
++version = "2.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "288efae2d67fb0418d01f837feb55c7a9cdc4c5db38d3dee91324a1c7ec6fd31"
++dependencies = [
++ "log",
++ "regex",
++]
++
++[[package]]
++name = "env_logger"
++version = "0.11.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "82bdfc6e01c305a3ea46ed815b06ac0b379d7c5eac588fa4464048d731c4dcdf"
++dependencies = [
++ "anstream",
++ "anstyle",
++ "env_filter",
++ "jiff",
++ "log",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
++
+ [[package]]
+ name = "errno"
+ version = "0.3.11"
+@@ -704,6 +785,19 @@ dependencies = [
+  "wasi 0.14.2+wasi-0.2.4",
+ ]
+ 
++[[package]]
++name = "globset"
++version = "0.4.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e47d37d2ae4464254884b60ab7071be2b876a9c35b696bd018ddcc76847309cd"
++dependencies = [
++ "aho-corasick",
++ "bstr",
++ "log",
++ "regex-automata",
++ "regex-syntax",
++]
++
+ [[package]]
+ name = "half"
+ version = "1.8.2"
+@@ -716,6 +810,12 @@ version = "0.14.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "290f1a1d9242c78d09ce40a5e87e7554ee637af1351968159f4952f028f75604"
+ 
++[[package]]
++name = "hashbrown"
++version = "0.17.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
++
+ [[package]]
+ name = "heck"
+ version = "0.5.0"
+@@ -886,7 +986,7 @@ checksum = "1ec89e9337638ecdc08744df490b221a7399bf8d164eb52a665454e60e075ad6"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -910,6 +1010,32 @@ dependencies = [
+  "icu_properties",
+ ]
+ 
++[[package]]
++name = "ignore"
++version = "0.4.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b17771570a2b94107741a7b033f19132c2eee21d59d21b24d2ced26500bd66e"
++dependencies = [
++ "crossbeam-deque",
++ "globset",
++ "log",
++ "memchr",
++ "regex-automata",
++ "same-file",
++ "walkdir",
++ "winapi-util",
++]
++
++[[package]]
++name = "indexmap"
++version = "2.14.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
++dependencies = [
++ "equivalent",
++ "hashbrown 0.17.2",
++]
++
+ [[package]]
+ name = "inlay-hints"
+ version = "0.0.0"
+@@ -946,7 +1072,7 @@ name = "ipc"
+ version = "0.0.0"
+ dependencies = [
+  "crossbeam-channel",
+- "dirs",
++ "dirs 6.0.0",
+  "expect-test",
+  "log",
+  "parser",
+@@ -955,6 +1081,12 @@ dependencies = [
+  "uds_windows",
+ ]
+ 
++[[package]]
++name = "is_terminal_polyfill"
++version = "1.70.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
++
+ [[package]]
+ name = "isocountry"
+ version = "0.3.2"
+@@ -989,6 +1121,41 @@ version = "1.0.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "af150ab688ff2122fcef229be89cb50dd66af9e01a4ff320cc137eecc9bacc38"
+ 
++[[package]]
++name = "jiff"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
++dependencies = [
++ "jiff-core",
++ "jiff-static",
++ "log",
++ "portable-atomic",
++ "portable-atomic-util",
++ "serde_core",
++]
++
++[[package]]
++name = "jiff-core"
++version = "1.0.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
++dependencies = [
++ "log",
++]
++
++[[package]]
++name = "jiff-static"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
++dependencies = [
++ "jiff-core",
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
+ [[package]]
+ name = "js-sys"
+ version = "0.3.64"
+@@ -1106,7 +1273,7 @@ dependencies = [
+  "quote",
+  "regex-syntax",
+  "rustc_version",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -1159,6 +1326,28 @@ dependencies = [
+  "autocfg",
+ ]
+ 
++[[package]]
++name = "merge"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "56e520ba58faea3487f75df198b1d079644ec226ea3b0507d002c6fa4b8cf93a"
++dependencies = [
++ "merge_derive",
++ "num-traits",
++]
++
++[[package]]
++name = "merge_derive"
++version = "0.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5c8f8ce6efff81cbc83caf4af0905c46e58cb46892f63ad3835e81b47eaf7968"
++dependencies = [
++ "proc-macro-error2",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.87",
++]
++
+ [[package]]
+ name = "miniz_oxide"
+ version = "0.8.8"
+@@ -1261,6 +1450,12 @@ version = "1.21.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d"
+ 
++[[package]]
++name = "once_cell_polyfill"
++version = "1.70.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
++
+ [[package]]
+ name = "oorandom"
+ version = "11.1.3"
+@@ -1403,20 +1598,57 @@ dependencies = [
+  "plotters-backend",
+ ]
+ 
++[[package]]
++name = "portable-atomic"
++version = "1.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
++
++[[package]]
++name = "portable-atomic-util"
++version = "0.2.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
++dependencies = [
++ "portable-atomic",
++]
++
++[[package]]
++name = "proc-macro-error-attr2"
++version = "2.0.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "96de42df36bb9bba5542fe9f1a054b8cc87e172759a1868aa05c1f3acc89dfc5"
++dependencies = [
++ "proc-macro2",
++ "quote",
++]
++
++[[package]]
++name = "proc-macro-error2"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "11ec05c52be0a07b08061f7dd003e7d7092e0472bc731b4af7bb1ef876109802"
++dependencies = [
++ "proc-macro-error-attr2",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.87",
++]
++
+ [[package]]
+ name = "proc-macro2"
+-version = "1.0.89"
++version = "1.0.107"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f139b0662de085916d1fb67d2b4169d1addddda1919e696f3252b740b629986e"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+ dependencies = [
+  "unicode-ident",
+ ]
+ 
+ [[package]]
+ name = "quote"
+-version = "1.0.35"
++version = "1.0.47"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "291ec9ab5efd934aaf503a6466c5d5251535d108ee747472c3977cc5acc868ef"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+ dependencies = [
+  "proc-macro2",
+ ]
+@@ -1471,6 +1703,17 @@ dependencies = [
+  "bitflags 2.8.0",
+ ]
+ 
++[[package]]
++name = "redox_users"
++version = "0.4.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ba009ff324d1fc1b900bd1fdb31564febe58a8ccc8a6fdbb93b543d33b13ca43"
++dependencies = [
++ "getrandom 0.2.9",
++ "libredox",
++ "thiserror 1.0.69",
++]
++
+ [[package]]
+ name = "redox_users"
+ version = "0.5.0"
+@@ -1534,6 +1777,12 @@ dependencies = [
+  "test-utils",
+ ]
+ 
++[[package]]
++name = "roff"
++version = "1.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "323c417e1d9665a65b263ec744ba09030cfb277e9daa0b018a4ab62e57bc8189"
++
+ [[package]]
+ name = "rowan"
+ version = "0.16.1"
+@@ -1541,7 +1790,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "417a3a9f582e349834051b8a10c8d71ca88da4211e4093528e36b9845f6b5f21"
+ dependencies = [
+  "countme",
+- "hashbrown",
++ "hashbrown 0.14.3",
+  "rustc-hash 1.1.0",
+  "text-size",
+ ]
+@@ -1577,7 +1826,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys",
+- "windows-sys 0.60.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -1640,7 +1889,7 @@ checksum = "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -1674,7 +1923,16 @@ checksum = "175ee3e80ae9982737ca543e96133087cbd9a485eecc3bc4de9c1a37b47ea59c"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
++]
++
++[[package]]
++name = "serde_spanned"
++version = "0.6.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
++dependencies = [
++ "serde",
+ ]
+ 
+ [[package]]
+@@ -1683,7 +1941,7 @@ version = "3.1.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8b1fdf65dd6331831494dd616b30351c38e96e45921a27745cf98490458b90bb"
+ dependencies = [
+- "dirs",
++ "dirs 6.0.0",
+ ]
+ 
+ [[package]]
+@@ -1698,6 +1956,12 @@ version = "0.3.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d66dc143e6b11c1eddc06d5c423cfc97062865baf299914ab64caa38182078fe"
+ 
++[[package]]
++name = "similar"
++version = "2.7.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
++
+ [[package]]
+ name = "siphasher"
+ version = "0.3.11"
+@@ -1724,9 +1988,9 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+ 
+ [[package]]
+ name = "strsim"
+-version = "0.11.0"
++version = "0.11.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "5ee073c9e4cd00e28217186dbe12796d692868f432bf2e97ee73bed0c56dfa01"
++checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+ 
+ [[package]]
+ name = "symbols"
+@@ -1757,6 +2021,17 @@ dependencies = [
+  "unicode-ident",
+ ]
+ 
++[[package]]
++name = "syn"
++version = "3.0.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
+ [[package]]
+ name = "synstructure"
+ version = "0.13.1"
+@@ -1765,7 +2040,7 @@ checksum = "c8af7666ab7b6390ab78131fb5b0fce11d6b7a6951602017c35fa82800708971"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -1788,7 +2063,7 @@ dependencies = [
+  "getrandom 0.3.2",
+  "once_cell",
+  "rustix",
+- "windows-sys 0.60.2",
++ "windows-sys 0.52.0",
+ ]
+ 
+ [[package]]
+@@ -1802,6 +2077,28 @@ dependencies = [
+  "url",
+ ]
+ 
++[[package]]
++name = "tex-fmt"
++version = "0.5.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8a8bab5187813227718fc7d0bf09c862a31ee8fdc3b10139bcd98e38e78571a0"
++dependencies = [
++ "clap",
++ "clap_complete",
++ "clap_mangen",
++ "colored",
++ "dirs 5.0.1",
++ "env_logger",
++ "ignore",
++ "itertools 0.14.0",
++ "log",
++ "merge",
++ "regex",
++ "similar",
++ "toml",
++ "web-time",
++]
++
+ [[package]]
+ name = "texlab"
+ version = "5.26.0"
+@@ -1846,9 +2143,11 @@ dependencies = [
+  "symbols",
+  "syntax",
+  "tempfile",
++ "tex-fmt",
+  "threadpool",
+  "titlecase",
+  "url",
++ "wasm-bindgen",
+ ]
+ 
+ [[package]]
+@@ -1883,7 +2182,7 @@ checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -1894,7 +2193,7 @@ checksum = "ebc4ee7f67670e9b64d05fa4253e753e016c6c95ff35b89b7941d6b856dec1d5"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+@@ -1960,6 +2259,47 @@ dependencies = [
+  "regex",
+ ]
+ 
++[[package]]
++name = "toml"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
++dependencies = [
++ "serde",
++ "serde_spanned",
++ "toml_datetime",
++ "toml_edit",
++]
++
++[[package]]
++name = "toml_datetime"
++version = "0.6.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "toml_edit"
++version = "0.22.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a"
++dependencies = [
++ "indexmap",
++ "serde",
++ "serde_spanned",
++ "toml_datetime",
++ "toml_write",
++ "winnow",
++]
++
++[[package]]
++name = "toml_write"
++version = "0.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
++
+ [[package]]
+ name = "uds_windows"
+ version = "1.1.0"
+@@ -2030,9 +2370,9 @@ checksum = "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be"
+ 
+ [[package]]
+ name = "utf8parse"
+-version = "0.2.1"
++version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "711b9620af191e0cdc7468a8d14e709c3dcdb115b36f838e601583af800a370a"
++checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
+ 
+ [[package]]
+ name = "versions"
+@@ -2071,34 +2411,22 @@ dependencies = [
+ 
+ [[package]]
+ name = "wasm-bindgen"
+-version = "0.2.92"
++version = "0.2.125"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4be2531df63900aeb2bca0daaaddec08491ee64ceecbee5076636a3b026795a8"
++checksum = "8ddb3f79143bced6de84270411622a2699cee572fc0875aeaf1e7867cf9fca1a"
+ dependencies = [
+  "cfg-if",
+- "wasm-bindgen-macro",
+-]
+-
+-[[package]]
+-name = "wasm-bindgen-backend"
+-version = "0.2.92"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "614d787b966d3989fa7bb98a654e369c762374fd3213d212cfc0251257e747da"
+-dependencies = [
+- "bumpalo",
+- "log",
+  "once_cell",
+- "proc-macro2",
+- "quote",
+- "syn",
++ "rustversion",
++ "wasm-bindgen-macro",
+  "wasm-bindgen-shared",
+ ]
+ 
+ [[package]]
+ name = "wasm-bindgen-macro"
+-version = "0.2.92"
++version = "0.2.125"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a1f8823de937b71b9460c0c34e25f3da88250760bec0ebac694b49997550d726"
++checksum = "4e21a184b13fb19e157296e2c46056aec9092264fab83e4ba59e68c61b323c3d"
+ dependencies = [
+  "quote",
+  "wasm-bindgen-macro-support",
+@@ -2106,22 +2434,25 @@ dependencies = [
+ 
+ [[package]]
+ name = "wasm-bindgen-macro-support"
+-version = "0.2.92"
++version = "0.2.125"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e94f17b526d0a461a191c78ea52bbce64071ed5c04c9ffe424dcb38f74171bb7"
++checksum = "fecefd9c35bd935a20fc3fc344b5f29138961e4f47fb03297d88f2587afb5ebd"
+ dependencies = [
++ "bumpalo",
+  "proc-macro2",
+  "quote",
+- "syn",
+- "wasm-bindgen-backend",
++ "syn 2.0.87",
+  "wasm-bindgen-shared",
+ ]
+ 
+ [[package]]
+ name = "wasm-bindgen-shared"
+-version = "0.2.92"
++version = "0.2.125"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "af190c94f2773fdb3729c55b007a722abb5384da03bc0986df4c289bf5567e96"
++checksum = "23939e44bb9a5d7576fa2b563dc2e136628f1224e88a8deed09e04858b77871f"
++dependencies = [
++ "unicode-ident",
++]
+ 
+ [[package]]
+ name = "web-sys"
+@@ -2133,6 +2464,16 @@ dependencies = [
+  "wasm-bindgen",
+ ]
+ 
++[[package]]
++name = "web-time"
++version = "1.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
++dependencies = [
++ "js-sys",
++ "wasm-bindgen",
++]
++
+ [[package]]
+ name = "winapi"
+ version = "0.3.9"
+@@ -2392,6 +2733,15 @@ version = "0.53.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "d6bbff5f0aada427a1e5a6da5f1f98158182f26556f345ac9e04d36d0ebed650"
+ 
++[[package]]
++name = "winnow"
++version = "0.7.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
++dependencies = [
++ "memchr",
++]
++
+ [[package]]
+ name = "wit-bindgen-rt"
+ version = "0.39.0"
+@@ -2433,7 +2783,7 @@ checksum = "2380878cad4ac9aac1e2435f3eb4020e8374b5f13c296cb75b4620ff8e229154"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+  "synstructure",
+ ]
+ 
+@@ -2454,7 +2804,7 @@ checksum = "595eed982f7d355beb85837f651fa22e90b3c044842dc7f2c2842c086f295808"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+  "synstructure",
+ ]
+ 
+@@ -2477,7 +2827,7 @@ checksum = "6eafa6dfb17584ea3e2bd6e76e0cc15ad7af12b09abdd1ca55961bed9b1063c6"
+ dependencies = [
+  "proc-macro2",
+  "quote",
+- "syn",
++ "syn 2.0.87",
+ ]
+ 
+ [[package]]
+diff --git a/crates/base-db/Cargo.toml b/crates/base-db/Cargo.toml
+index e615673..6c743b3 100644
+--- a/crates/base-db/Cargo.toml
++++ b/crates/base-db/Cargo.toml
+@@ -13,8 +13,6 @@ distro = { path = "../distro" }
+ itertools.workspace = true
+ line-index = { path = "../line-index" }
+ log.workspace = true
+-notify-debouncer-full.workspace = true
+-notify.workspace = true
+ once_cell.workspace = true
+ parser = { path = "../parser" }
+ percent-encoding.workspace = true
+@@ -26,5 +24,9 @@ syntax = { path = "../syntax" }
+ titlecase.workspace = true
+ url.workspace = true
+ 
++[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++notify-debouncer-full.workspace = true
++notify.workspace = true
++
+ [lib]
+ doctest = false
+diff --git a/crates/base-db/src/deps.rs b/crates/base-db/src/deps.rs
+index b9e70aa..49040af 100644
+--- a/crates/base-db/src/deps.rs
++++ b/crates/base-db/src/deps.rs
+@@ -3,9 +3,11 @@ mod graph;
+ mod project;
+ mod root;
+ 
++#[cfg(not(target_arch = "wasm32"))]
++pub use self::discover::watch;
+ pub use self::{
+-    discover::{discover, watch},
+-    graph::{DirectLinkData, Edge, EdgeData, Graph, HOME_DIR},
++    discover::discover,
++    graph::{DirectLinkData, Edge, EdgeData, Graph, HOME_DIR, root_comments},
+     project::{Project, parents},
+     root::ProjectRoot,
+ };
+diff --git a/crates/base-db/src/deps/discover.rs b/crates/base-db/src/deps/discover.rs
+index d3cc699..f228c94 100644
+--- a/crates/base-db/src/deps/discover.rs
++++ b/crates/base-db/src/deps/discover.rs
+@@ -1,13 +1,18 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::path::PathBuf;
+ 
+ use distro::Language;
++#[cfg(not(target_arch = "wasm32"))]
+ use itertools::Itertools;
+ use rustc_hash::FxHashSet;
+ 
+ use crate::Workspace;
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ use super::ProjectRoot;
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ pub fn watch<T, C>(
+     workspace: &mut Workspace,
+     watcher: &mut notify_debouncer_full::Debouncer<T, C>,
+diff --git a/crates/base-db/src/deps/graph.rs b/crates/base-db/src/deps/graph.rs
+index b12fc8a..7eadecc 100644
+--- a/crates/base-db/src/deps/graph.rs
++++ b/crates/base-db/src/deps/graph.rs
+@@ -1,10 +1,13 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::{ffi::OsStr, path::PathBuf, rc::Rc, sync::Arc};
+ 
+ use distro::Language;
+ use itertools::Itertools;
+ use once_cell::sync::Lazy;
+ use percent_encoding::percent_decode_str;
+-use rustc_hash::FxHashSet;
++use regex::Regex;
++use rustc_hash::{FxHashMap, FxHashSet};
+ use url::Url;
+ 
+ use crate::{Document, Workspace, semantics, util};
+@@ -13,6 +16,49 @@ use super::ProjectRoot;
+ 
+ pub static HOME_DIR: Lazy<Option<PathBuf>> = Lazy::new(dirs::home_dir);
+ 
++/// A magic comment naming the file's document: `% !TeX root = main.tex`.
++static ROOT_COMMENT: Lazy<Regex> = Lazy::new(|| {
++    Regex::new(r"(?mi)^[ \t]*%[ \t]*!\s*TeX[ \t]+root[ \t]*=[ \t]*(.*?)[ \t]*$").unwrap()
++});
++
++/// The files naming each document in a root comment, by the document's
++/// URI: read against the file's folder, `.tex` if it has no extension.
++/// Read once for all the graphs of a workspace.
++pub fn root_comments(workspace: &Workspace) -> FxHashMap<Url, Vec<Url>> {
++    let mut named: FxHashMap<Url, Vec<Url>> = FxHashMap::default();
++    for document in workspace
++        .iter()
++        .filter(|document| document.language == Language::Tex)
++    {
++        let Some(name) = ROOT_COMMENT
++            .captures(&document.text)
++            .and_then(|captures| captures.get(1))
++            .map(|name| name.as_str())
++            .filter(|name| !name.is_empty())
++        else {
++            continue;
++        };
++
++        let has_extension = name
++            .rsplit('/')
++            .next()
++            .is_some_and(|last| last.contains('.'));
++        let name = if has_extension {
++            name.to_string()
++        } else {
++            format!("{name}.tex")
++        };
++
++        if let Ok(target) = document.uri.join(&name) {
++            if target != document.uri {
++                named.entry(target).or_default().push(document.uri.clone());
++            }
++        }
++    }
++
++    named
++}
++
+ #[derive(Debug, Clone)]
+ pub struct Edge {
+     pub source: Url,
+@@ -48,7 +94,11 @@ pub struct Graph {
+ }
+ 
+ impl Graph {
+-    pub fn new(workspace: &Workspace, start: &Document) -> Self {
++    pub fn new(
++        workspace: &Workspace,
++        start: &Document,
++        named: &FxHashMap<Url, Vec<Url>>,
++    ) -> Self {
+         let mut graph = Self {
+             missing: Vec::new(),
+             edges: Vec::new(),
+@@ -73,6 +123,7 @@ impl Graph {
+                     source,
+                     root: &root,
+                 },
++                named,
+             );
+ 
+             for edge in &graph.edges[index..] {
+@@ -103,8 +154,14 @@ impl Graph {
+             .filter_map(|uri| workspace.lookup(uri))
+     }
+ 
+-    fn process(&mut self, workspace: &Workspace, start: Start) {
++    fn process(
++        &mut self,
++        workspace: &Workspace,
++        start: Start,
++        named: &FxHashMap<Url, Vec<Url>>,
++    ) {
+         self.add_direct_links(workspace, start);
++        self.add_root_comments(workspace, start, named);
+         self.add_artifacts(workspace, start);
+         self.add_additional_files(workspace, start);
+ 
+@@ -113,6 +170,25 @@ impl Graph {
+         }
+     }
+ 
++    /// The files naming this one as their document: part of it, as if it
++    /// included them.
++    fn add_root_comments(
++        &mut self,
++        workspace: &Workspace,
++        start: Start,
++        named: &FxHashMap<Url, Vec<Url>>,
++    ) {
++        for uri in named.get(&start.source.uri).into_iter().flatten() {
++            if let Some(target) = workspace.lookup(uri) {
++                self.edges.push(Edge {
++                    source: start.source.uri.clone(),
++                    target: target.uri.clone(),
++                    data: EdgeData::AdditionalFiles,
++                });
++            }
++        }
++    }
++
+     fn add_additional_files(&mut self, workspace: &Workspace, start: Start) {
+         for uri in &start.root.additional_files {
+             match workspace.lookup(uri) {
+diff --git a/crates/base-db/src/deps/root.rs b/crates/base-db/src/deps/root.rs
+index c3eca9a..d6d6117 100644
+--- a/crates/base-db/src/deps/root.rs
++++ b/crates/base-db/src/deps/root.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::sync::Arc;
+ 
+ use distro::FileNameDB;
+diff --git a/crates/base-db/src/document.rs b/crates/base-db/src/document.rs
+index 06cdd6b..76f292f 100644
+--- a/crates/base-db/src/document.rs
++++ b/crates/base-db/src/document.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::path::PathBuf;
+ 
+ use distro::Language;
+diff --git a/crates/base-db/src/util.rs b/crates/base-db/src/util.rs
+index 33313be..7e7768a 100644
+--- a/crates/base-db/src/util.rs
++++ b/crates/base-db/src/util.rs
+@@ -1,10 +1,12 @@
+ mod expand;
++mod file_url;
+ mod label;
+ pub mod queries;
+ mod regex_filter;
+ 
+ pub use self::{
+     expand::expand_relative_path,
++    file_url::FileUrl,
+     label::{FloatKind, RenderedLabel, RenderedObject, render_label},
+     regex_filter::filter_regex_patterns,
+ };
+diff --git a/crates/base-db/src/util/expand.rs b/crates/base-db/src/util/expand.rs
+index a315737..f4462a3 100644
+--- a/crates/base-db/src/util/expand.rs
++++ b/crates/base-db/src/util/expand.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::{borrow::Cow, path::PathBuf};
+ 
+ use url::Url;
+diff --git a/crates/base-db/src/util/file_url.rs b/crates/base-db/src/util/file_url.rs
+new file mode 100644
+index 0000000..f15984a
+--- /dev/null
++++ b/crates/base-db/src/util/file_url.rs
+@@ -0,0 +1,67 @@
++//! `Url`'s conversions to and from file paths, where `url` has none: on
++//! `wasm32-unknown-unknown`, where paths are as on Unix. Elsewhere the
++//! trait is unused, `Url`'s own methods being found first.
++
++use std::path::{Path, PathBuf};
++
++use url::Url;
++
++pub trait FileUrl: Sized {
++    fn to_file_path(&self) -> Result<PathBuf, ()>;
++    fn from_file_path<P: AsRef<Path>>(path: P) -> Result<Self, ()>;
++    fn from_directory_path<P: AsRef<Path>>(path: P) -> Result<Self, ()>;
++}
++
++#[cfg(target_arch = "wasm32")]
++impl FileUrl for Url {
++    fn to_file_path(&self) -> Result<PathBuf, ()> {
++        if self.scheme() != "file" || !matches!(self.host_str(), None | Some("" | "localhost")) {
++            return Err(());
++        }
++
++        let path = percent_encoding::percent_decode_str(self.path())
++            .decode_utf8()
++            .map_err(|_| ())?;
++        Ok(PathBuf::from(path.into_owned()))
++    }
++
++    fn from_file_path<P: AsRef<Path>>(path: P) -> Result<Self, ()> {
++        let path = path.as_ref();
++        if !path.is_absolute() {
++            return Err(());
++        }
++
++        let mut url = Url::parse("file:///").map_err(|_| ())?;
++        {
++            let mut segments = url.path_segments_mut()?;
++            segments.clear();
++            for part in path.components().skip(1) {
++                segments.push(part.as_os_str().to_str().ok_or(())?);
++            }
++        }
++        Ok(url)
++    }
++
++    fn from_directory_path<P: AsRef<Path>>(path: P) -> Result<Self, ()> {
++        let mut url = <Self as FileUrl>::from_file_path(path)?;
++        if !url.path().ends_with('/') {
++            url.path_segments_mut()?.push("");
++        }
++        Ok(url)
++    }
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++impl FileUrl for Url {
++    fn to_file_path(&self) -> Result<PathBuf, ()> {
++        Url::to_file_path(self)
++    }
++
++    fn from_file_path<P: AsRef<Path>>(path: P) -> Result<Self, ()> {
++        Url::from_file_path(path)
++    }
++
++    fn from_directory_path<P: AsRef<Path>>(path: P) -> Result<Self, ()> {
++        Url::from_directory_path(path)
++    }
++}
+diff --git a/crates/base-db/src/workspace.rs b/crates/base-db/src/workspace.rs
+index 6257d6c..ff2a265 100644
+--- a/crates/base-db/src/workspace.rs
++++ b/crates/base-db/src/workspace.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use crate::util::FileUrl;
+ use std::{
+     borrow::{Borrow, Cow},
+     path::{Path, PathBuf},
+@@ -84,9 +86,10 @@ impl Workspace {
+             config: &self.config,
+         }));
+ 
++        let named = deps::root_comments(self);
+         self.graphs = self
+             .iter()
+-            .map(|start| (start.uri.clone(), deps::Graph::new(self, start)))
++            .map(|start| (start.uri.clone(), deps::Graph::new(self, start, &named)))
+             .collect();
+     }
+ 
+diff --git a/crates/commands/src/build.rs b/crates/commands/src/build.rs
+index 86ac923..6c74d6b 100644
+--- a/crates/commands/src/build.rs
++++ b/crates/commands/src/build.rs
+@@ -1,3 +1,6 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
++#[cfg_attr(not(any(unix, windows)), allow(unused_imports))]
+ use std::{
+     io::{BufReader, Read},
+     path::{Path, PathBuf},
+@@ -112,6 +115,11 @@ impl BuildCommand {
+             .spawn()
+     }
+ 
++    #[cfg(not(any(unix, windows)))]
++    fn spawn_internal(&self) -> std::io::Result<Child> {
++        Err(std::io::ErrorKind::Unsupported.into())
++    }
++
+     #[cfg(windows)]
+     pub fn cancel(pid: u32) -> std::io::Result<bool> {
+         Ok(std::process::Command::new("taskkill")
+@@ -123,7 +131,12 @@ impl BuildCommand {
+             .success())
+     }
+ 
+-    #[cfg(not(windows))]
++    #[cfg(not(any(unix, windows)))]
++    pub fn cancel(_pid: u32) -> Result<bool> {
++        Ok(false)
++    }
++
++    #[cfg(unix)]
+     pub fn cancel(pid: u32) -> Result<bool> {
+         unsafe {
+             libc::killpg(pid as libc::pid_t, libc::SIGTERM);
+diff --git a/crates/commands/src/clean.rs b/crates/commands/src/clean.rs
+index 7169b2e..432b648 100644
+--- a/crates/commands/src/clean.rs
++++ b/crates/commands/src/clean.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use std::process::Stdio;
+ 
+ use anyhow::Result;
+diff --git a/crates/commands/src/fwd_search.rs b/crates/commands/src/fwd_search.rs
+index 12646af..449cf53 100644
+--- a/crates/commands/src/fwd_search.rs
++++ b/crates/commands/src/fwd_search.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use std::{path::PathBuf, process::Stdio};
+ 
+ use anyhow::Result;
+diff --git a/crates/completion/src/providers/include.rs b/crates/completion/src/providers/include.rs
+index d4acb95..b6dfe0c 100644
+--- a/crates/completion/src/providers/include.rs
++++ b/crates/completion/src/providers/include.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use std::{
+     fs::{self},
+     path::{Path, PathBuf},
+diff --git a/crates/diagnostics/src/build_log.rs b/crates/diagnostics/src/build_log.rs
+index 4259a83..c8009b6 100644
+--- a/crates/diagnostics/src/build_log.rs
++++ b/crates/diagnostics/src/build_log.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use base_db::{Document, Workspace, deps};
+ use line_index::LineCol;
+ use multimap::MultiMap;
+diff --git a/crates/diagnostics/src/chktex.rs b/crates/diagnostics/src/chktex.rs
+index 2790e59..fa802f2 100644
+--- a/crates/diagnostics/src/chktex.rs
++++ b/crates/diagnostics/src/chktex.rs
+@@ -1,3 +1,5 @@
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use std::{
+     io::{BufRead, BufReader, Write},
+     path::PathBuf,
+diff --git a/crates/texlab/Cargo.toml b/crates/texlab/Cargo.toml
+index 8849607..b78a4f4 100644
+--- a/crates/texlab/Cargo.toml
++++ b/crates/texlab/Cargo.toml
+@@ -20,34 +20,27 @@ test = false
+ 
+ [lib]
+ doctest = false
++crate-type = ["cdylib", "rlib"]
+ 
+ [dependencies]
+ anyhow.workspace = true
+ base-db = { path = "../base-db" }
+ bibfmt = { path = "../bibfmt" }
+ citeproc = { path = "../citeproc" }
+-clap = { workspace = true, features = ["derive"] }
+ commands = { path = "../commands" }
+ completion = { path = "../completion" }
+ completion-data = { path = "../completion-data" }
+-crossbeam-channel.workspace = true
+ definition = { path = "../definition" }
+ diagnostics = { path = "../diagnostics" }
+ distro = { path = "../distro" }
+-fern.workspace = true
+ folding = { path = "../folding" }
+ highlights = { path = "../highlights" }
+ hover = { path = "../hover" }
+ inlay-hints = { path = "../inlay-hints" }
+-ipc = { path = "../ipc" }
+ line-index = { path = "../line-index" }
+ links = { path = "../links" }
+ log.workspace = true
+-lsp-server.workspace = true
+ lsp-types.workspace = true
+-notify-debouncer-full.workspace = true
+-notify.workspace = true
+-parking_lot.workspace = true
+ parser = { path = "../parser" }
+ references = { path = "../references" }
+ regex.workspace = true
+@@ -60,11 +53,28 @@ serde_repr.workspace = true
+ serde.workspace = true
+ symbols = { path = "../symbols" }
+ syntax = { path = "../syntax" }
+-tempfile.workspace = true
+-threadpool.workspace = true
+ titlecase.workspace = true
+ url.workspace = true
+ 
++# The server: over stdio, with threads, watching files, running programs.
++[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++clap = { workspace = true, features = ["derive"] }
++crossbeam-channel.workspace = true
++fern.workspace = true
++ipc = { path = "../ipc" }
++lsp-server.workspace = true
++notify-debouncer-full.workspace = true
++notify.workspace = true
++parking_lot.workspace = true
++tempfile.workspace = true
++threadpool.workspace = true
++
++# The browser's: its requests answered one at a time (src/web.rs).
++[target.'cfg(target_arch = "wasm32")'.dependencies]
++wasm-bindgen = "0.2"
++# Formatting .tex, as the server runs its program.
++tex-fmt = { version = "=0.5.7", default-features = false }
++
+ [dev-dependencies]
+ criterion.workspace = true
+ 
+diff --git a/crates/texlab/src/features/formatting.rs b/crates/texlab/src/features/formatting.rs
+index b061ff2..e82e954 100644
+--- a/crates/texlab/src/features/formatting.rs
++++ b/crates/texlab/src/features/formatting.rs
+@@ -1,7 +1,48 @@
+ mod bibtex_internal;
++#[cfg(not(target_arch = "wasm32"))]
+ mod latexindent;
++#[cfg(not(target_arch = "wasm32"))]
+ mod texfmt;
+ 
++// No programs to run in the browser: tex-fmt, compiled in, for either.
++#[cfg(target_arch = "wasm32")]
++mod latexindent {
++    pub fn format_with_latexindent(
++        workspace: &base_db::Workspace,
++        document: &base_db::Document,
++    ) -> Option<Vec<lsp_types::TextEdit>> {
++        super::texfmt::format_with_texfmt(workspace, document)
++    }
++}
++#[cfg(target_arch = "wasm32")]
++mod texfmt {
++    use rowan::{TextLen, TextRange};
++    use tex_fmt::args::{Args, OptionArgs};
++
++    use crate::util::line_index_ext::LineIndexExt;
++
++    pub fn format_with_texfmt(
++        workspace: &base_db::Workspace,
++        document: &base_db::Document,
++    ) -> Option<Vec<lsp_types::TextEdit>> {
++        let mut options = OptionArgs::default();
++        options.wraplen = Some(workspace.config().formatting.line_length);
++        options.stdin = Some(true);
++        let args = Args::from(options);
++        let mut logs = Vec::new();
++        let new_text = tex_fmt::format::format_file(
++            &document.text,
++            std::path::Path::new("input.tex"),
++            &args,
++            &mut logs,
++        );
++        // The whole of it, to its very end (after the last line break).
++        let end = document.line_index.line_col_lsp(document.text.text_len())?;
++        let range = lsp_types::Range::new(lsp_types::Position::new(0, 0), end);
++        Some(vec![lsp_types::TextEdit { range, new_text }])
++    }
++}
++
+ use base_db::{Formatter, Workspace};
+ use distro::Language;
+ 
+diff --git a/crates/texlab/src/lib.rs b/crates/texlab/src/lib.rs
+index 50bddc3..3708616 100644
+--- a/crates/texlab/src/lib.rs
++++ b/crates/texlab/src/lib.rs
+@@ -1,6 +1,19 @@
++// The browser has no server: what only it uses is unused there.
++#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
++
++#[cfg(not(target_arch = "wasm32"))]
+ mod client;
+ pub(crate) mod features;
++#[cfg(not(target_arch = "wasm32"))]
+ mod server;
+ pub(crate) mod util;
+ 
++#[cfg(target_arch = "wasm32")]
++mod server {
++    pub mod options;
++}
++#[cfg(target_arch = "wasm32")]
++mod web;
++
++#[cfg(not(target_arch = "wasm32"))]
+ pub use self::{client::LspClient, server::Server};
+diff --git a/crates/texlab/src/server.rs b/crates/texlab/src/server.rs
+index 6e2bd46..7bf9f88 100644
+--- a/crates/texlab/src/server.rs
++++ b/crates/texlab/src/server.rs
+@@ -3,6 +3,8 @@ mod extensions;
+ pub mod options;
+ mod progress;
+ 
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
+ use std::{
+     collections::HashMap,
+     path::{Path, PathBuf},
+diff --git a/crates/texlab/src/util.rs b/crates/texlab/src/util.rs
+index 19a66fd..7577c95 100644
+--- a/crates/texlab/src/util.rs
++++ b/crates/texlab/src/util.rs
+@@ -18,10 +18,42 @@ pub fn normalize_uri(uri: &mut url::Url) {
+         }
+     }
+ 
++    #[cfg(target_arch = "wasm32")]
++    respell_path(uri);
++
+     uri.set_path(&normalize_percent_encoding(uri.path()));
+     uri.set_fragment(None);
+ }
+ 
++/// The path spelled as the URL parser spells it, as `Url::join` does for
++/// a name TeX reads: a client's `Q%26A.tex` is `\input{Q&A}`'s `Q&A.tex`.
++#[cfg(target_arch = "wasm32")]
++fn respell_path(uri: &mut url::Url) {
++    let path = uri.path();
++    let mut bytes = Vec::with_capacity(path.len());
++    let mut rest = path.as_bytes();
++    while let Some((&b, tail)) = rest.split_first() {
++        let hex = |c: u8| (c as char).to_digit(16);
++        match (b, tail) {
++            (b'%', [h, l, ..]) if hex(*h).is_some() && hex(*l).is_some() => {
++                bytes.push((hex(*h).unwrap() * 16 + hex(*l).unwrap()) as u8);
++                rest = &tail[2..];
++            }
++            _ => {
++                bytes.push(b);
++                rest = tail;
++            }
++        }
++    }
++    let decoded = String::from_utf8_lossy(&bytes);
++    // What the parser would take for more than the path, kept in it.
++    let escaped = decoded
++        .replace('%', "%25")
++        .replace('#', "%23")
++        .replace('?', "%3F");
++    uri.set_path(&escaped);
++}
++
+ fn normalize_percent_encoding(input: &str) -> String {
+     let mut output = String::new();
+     let mut i = 0;
+diff --git a/crates/texlab/src/web.rs b/crates/texlab/src/web.rs
+new file mode 100644
+index 0000000..c9d60c2
+--- /dev/null
++++ b/crates/texlab/src/web.rs
+@@ -0,0 +1,616 @@
++//! TexLab in the browser: its workspace and features, asked one message at
++//! a time from JavaScript, in LSP's JSON. No threads, files read or
++//! programs run: the client gives every file (`textDocument/didOpen`,
++//! also for files not shown), asks for diagnostics when it wants them,
++//! and compiles elsewhere; a build's log given as a file (`.log`) is read
++//! for its errors, as the server reads one from disk.
++//!
++//! Beyond the server: semantic tokens, from the syntax tree.
++
++use base_db::{Owner, Workspace};
++use distro::Language;
++use line_index::LineCol;
++use lsp_types::*;
++use rowan::{TextRange, TextSize};
++use rustc_hash::FxHashSet;
++use serde::{Serialize, de::DeserializeOwned};
++use serde_json::Value;
++use url::Url;
++use wasm_bindgen::prelude::*;
++
++#[allow(unused_imports)]
++use base_db::util::FileUrl;
++
++use crate::{
++    features::{
++        completion, definition, folding, formatting, highlight, hover, inlay_hint, link, reference,
++        rename, symbols,
++    },
++    server::options::Options,
++    util::{ClientFlags, from_proto, line_index_ext::LineIndexExt, to_proto},
++};
++
++#[wasm_bindgen]
++pub struct TexLab {
++    workspace: Workspace,
++    flags: ClientFlags,
++    diagnostics: diagnostics::Manager,
++    published: FxHashSet<Url>,
++}
++
++fn parse<T: DeserializeOwned>(params: &str) -> Result<T, JsError> {
++    serde_json::from_str(params).map_err(|why| JsError::new(&why.to_string()))
++}
++
++fn json<T: Serialize>(value: T) -> Result<String, JsError> {
++    serde_json::to_string(&value).map_err(|why| JsError::new(&why.to_string()))
++}
++
++#[wasm_bindgen]
++impl TexLab {
++    /// From `initialize`'s params: the client's capabilities, and TexLab's
++    /// options (`initializationOptions`, as its settings have them).
++    #[wasm_bindgen(constructor)]
++    pub fn new(initialize: &str) -> Result<TexLab, JsError> {
++        let params: InitializeParams = parse(initialize)?;
++        let mut workspace = Workspace::default();
++        let folders = params
++            .workspace_folders
++            .clone()
++            .unwrap_or_default()
++            .into_iter()
++            .map(|folder| from_proto::url(&folder.uri))
++            .filter_map(|folder| folder.to_file_path().ok())
++            .collect();
++        workspace.set_folders(folders);
++        let options = params
++            .initialization_options
++            .clone()
++            .and_then(|value| options_of(value))
++            .unwrap_or_default();
++        workspace.set_config(from_proto::config(options));
++        Ok(Self {
++            workspace,
++            flags: from_proto::client_flags(params.capabilities, params.client_info),
++            diagnostics: diagnostics::Manager::default(),
++            published: FxHashSet::default(),
++        })
++    }
++
++    /// `initialize`'s result: what TexLab answers here.
++    pub fn initialized() -> Result<String, JsError> {
++        json(InitializeResult {
++            capabilities: capabilities(),
++            server_info: Some(ServerInfo {
++                name: "TexLab".to_owned(),
++                version: Some(env!("CARGO_PKG_VERSION").to_owned()),
++            }),
++        })
++    }
++
++    /// A notification: a file given, changed, closed or gone; settings.
++    pub fn notify(&mut self, method: &str, params: &str) -> Result<(), JsError> {
++        match method {
++            "textDocument/didOpen" => {
++                let params: DidOpenTextDocumentParams = parse(params)?;
++                let uri = from_proto::url(&params.text_document.uri);
++                // TeX's files and BibTeX's: others (Markdown, proofs) aren't
++                // read as LaTeX.
++                let Some(language) = Language::from_id(&params.text_document.language_id)
++                    .or_else(|| language_of(&uri))
++                else {
++                    return Ok(());
++                };
++                self.workspace.open(
++                    uri.clone(),
++                    params.text_document.text,
++                    language,
++                    Owner::Client,
++                    LineCol { line: 0, col: 0 },
++                );
++                self.update(&uri);
++            }
++            "textDocument/didChange" => {
++                let params: DidChangeTextDocumentParams = parse(params)?;
++                let uri = from_proto::url(&params.text_document.uri);
++                for change in params.content_changes {
++                    let Some(document) = self.workspace.lookup(&uri) else {
++                        return Ok(());
++                    };
++                    match change.range {
++                        Some(range) => {
++                            let Some(range) = document.line_index.offset_lsp_range(range) else {
++                                continue;
++                            };
++                            self.workspace.edit(&uri, range, &change.text);
++                        }
++                        None => {
++                            let line = document.cursor.line.min(change.text.lines().count() as u32);
++                            let language = document.language;
++                            self.workspace.open(
++                                uri.clone(),
++                                change.text,
++                                language,
++                                Owner::Client,
++                                LineCol { line, col: 0 },
++                            );
++                        }
++                    }
++                }
++                self.update(&uri);
++            }
++            "textDocument/didClose" => {
++                // Still a file of the project: kept, as the server's own.
++                let params: DidCloseTextDocumentParams = parse(params)?;
++                self.workspace.close(&from_proto::url(&params.text_document.uri));
++            }
++            "workspace/didDeleteFiles" => {
++                let params: DeleteFilesParams = parse(params)?;
++                for file in params.files {
++                    let Ok(uri) = Url::parse(&file.uri) else {
++                        continue;
++                    };
++                    let mut uri = uri;
++                    crate::util::normalize_uri(&mut uri);
++                    self.workspace.remove(&uri);
++                }
++                self.diagnostics.cleanup(&self.workspace);
++            }
++            "workspace/didChangeConfiguration" => {
++                let params: DidChangeConfigurationParams = parse(params)?;
++                if let Some(options) = options_of(params.settings) {
++                    self.workspace.set_config(from_proto::config(options));
++                }
++            }
++            _ => {}
++        }
++        Ok(())
++    }
++
++    /// A request's result, as JSON (`null` for none).
++    pub fn request(&mut self, method: &str, params: &str) -> Result<String, JsError> {
++        let workspace = &self.workspace;
++        let flags = &self.flags;
++        match method {
++            "textDocument/documentLink" => {
++                json(link::find_all(workspace, parse(params)?).unwrap_or_default())
++            }
++            "textDocument/foldingRange" => {
++                json(folding::find_all(workspace, parse(params)?, flags).unwrap_or_default())
++            }
++            "textDocument/references" => {
++                json(reference::find_all(workspace, parse(params)?).unwrap_or_default())
++            }
++            "textDocument/hover" => {
++                let params: HoverParams = parse(params)?;
++                let at = &params.text_document_position_params;
++                self.cursor(&at.text_document.uri, at.position);
++                json(hover::find(&self.workspace, params, &self.flags))
++            }
++            "textDocument/documentSymbol" => {
++                json(symbols::document_symbols(workspace, parse(params)?, flags))
++            }
++            "workspace/symbol" => {
++                let params: WorkspaceSymbolParams = parse(params)?;
++                json(symbols::workspace_symbols(workspace, &params.query))
++            }
++            "textDocument/completion" => {
++                let params: CompletionParams = parse(params)?;
++                let at = &params.text_document_position;
++                self.cursor(&at.text_document.uri, at.position);
++                json(completion::complete(&self.workspace, params, &self.flags))
++            }
++            "completionItem/resolve" => {
++                let mut item: CompletionItem = parse(params)?;
++                completion::resolve(workspace, &mut item);
++                json(item)
++            }
++            "textDocument/definition" => {
++                json(definition::goto_definition(workspace, parse(params)?, flags))
++            }
++            "textDocument/prepareRename" => {
++                json(rename::prepare_rename_all(workspace, parse(params)?))
++            }
++            "textDocument/rename" => json(rename::rename_all(workspace, parse(params)?)),
++            "textDocument/documentHighlight" => {
++                json(highlight::find_all(workspace, parse(params)?).unwrap_or_default())
++            }
++            "textDocument/formatting" => {
++                let params: DocumentFormattingParams = parse(params)?;
++                let uri = from_proto::url(&params.text_document.uri);
++                json(formatting::format_source_code(workspace, &uri, &params.options))
++            }
++            "textDocument/inlayHint" => {
++                json(inlay_hint::find_all(workspace, parse(params)?).unwrap_or_default())
++            }
++            "textDocument/semanticTokens/full" => {
++                let params: SemanticTokensParams = parse(params)?;
++                let uri = from_proto::url(&params.text_document.uri);
++                json(
++                    workspace
++                        .lookup(&uri)
++                        .map(|document| SemanticTokens {
++                            result_id: None,
++                            data: tokens::of(document),
++                        }),
++                )
++            }
++            _ => Err(JsError::new(&format!("TexLab doesn't answer {method}"))),
++        }
++    }
++
++    /// The diagnostics now, as `PublishDiagnosticsParams`, by file: an
++    /// empty list for one with none (or left out, if it had none before).
++    pub fn diagnostics(&mut self) -> Result<String, JsError> {
++        let current = self.diagnostics.get(&self.workspace);
++        let uris = current.keys().cloned().collect::<FxHashSet<_>>();
++        let mut out = Vec::new();
++        for (uri, diagnostics) in current {
++            let Some(document) = self.workspace.lookup(&uri) else {
++                continue;
++            };
++            out.push(PublishDiagnosticsParams {
++                uri: to_proto::uri(&uri),
++                diagnostics: diagnostics
++                    .into_iter()
++                    .filter_map(|d| to_proto::diagnostic(&self.workspace, document, &d))
++                    .collect(),
++                version: None,
++            });
++        }
++        for uri in self.published.difference(&uris) {
++            out.push(PublishDiagnosticsParams {
++                uri: to_proto::uri(uri),
++                diagnostics: Vec::new(),
++                version: None,
++            });
++        }
++        self.published = uris;
++        json(out)
++    }
++}
++
++impl TexLab {
++    /// A file given or changed: its diagnostics, and those of the build
++    /// logs that might be about it, read again.
++    fn update(&mut self, uri: &Url) {
++        let Some(document) = self.workspace.lookup(uri) else {
++            return;
++        };
++        self.diagnostics.update_syntax(&self.workspace, document);
++        if document.language != Language::Log {
++            for log in self
++                .workspace
++                .iter()
++                .filter(|document| document.language == Language::Log)
++            {
++                self.diagnostics.update_syntax(&self.workspace, log);
++            }
++        }
++    }
++
++    fn cursor(&mut self, uri: &lsp_types::Uri, position: Position) {
++        let uri = from_proto::url(uri);
++        self.workspace.set_cursor(
++            &uri,
++            LineCol {
++                line: position.line,
++                col: 0,
++            },
++        );
++    }
++}
++
++fn language_of(uri: &Url) -> Option<Language> {
++    Language::from_path(std::path::Path::new(uri.path()))
++}
++
++fn options_of(mut value: Value) -> Option<Options> {
++    let value = match value.get_mut("texlab") {
++        Some(section) => section.take(),
++        None => value,
++    };
++    serde_json::from_value(value).ok()
++}
++
++/// The server's, but what needs the disk, a process or a viewer.
++fn capabilities() -> ServerCapabilities {
++    ServerCapabilities {
++        text_document_sync: Some(TextDocumentSyncCapability::Kind(
++            TextDocumentSyncKind::INCREMENTAL,
++        )),
++        document_link_provider: Some(DocumentLinkOptions {
++            resolve_provider: Some(false),
++            work_done_progress_options: WorkDoneProgressOptions::default(),
++        }),
++        folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
++        definition_provider: Some(OneOf::Left(true)),
++        references_provider: Some(OneOf::Left(true)),
++        hover_provider: Some(HoverProviderCapability::Simple(true)),
++        completion_provider: Some(CompletionOptions {
++            resolve_provider: Some(true),
++            trigger_characters: Some(vec![
++                "\\".into(),
++                "{".into(),
++                "}".into(),
++                "@".into(),
++                "/".into(),
++                " ".into(),
++            ]),
++            ..CompletionOptions::default()
++        }),
++        document_symbol_provider: Some(OneOf::Left(true)),
++        workspace_symbol_provider: Some(OneOf::Left(true)),
++        rename_provider: Some(OneOf::Right(RenameOptions {
++            prepare_provider: Some(true),
++            work_done_progress_options: WorkDoneProgressOptions::default(),
++        })),
++        document_highlight_provider: Some(OneOf::Left(true)),
++        document_formatting_provider: Some(OneOf::Left(true)),
++        inlay_hint_provider: Some(OneOf::Left(true)),
++        semantic_tokens_provider: Some(
++            SemanticTokensServerCapabilities::SemanticTokensOptions(SemanticTokensOptions {
++                legend: SemanticTokensLegend {
++                    token_types: tokens::TYPES
++                        .iter()
++                        .map(|name| SemanticTokenType::new(name))
++                        .collect(),
++                    token_modifiers: Vec::new(),
++                },
++                full: Some(SemanticTokensFullOptions::Bool(true)),
++                range: None,
++                ..Default::default()
++            }),
++        ),
++        ..ServerCapabilities::default()
++    }
++}
++
++/// Semantic tokens from the syntax tree: commands, comments, math's
++/// delimiters, environments' names, labels and what refers to them, the
++/// files read, a section's title, emphasis; in a .bib file, an entry's
++/// type and key, its fields' names and values.
++mod tokens {
++    use super::*;
++    use base_db::Document;
++    use syntax::{bibtex, latex};
++
++    pub const TYPES: &[&str] = &[
++        "comment", "macro", "heading", "label", "ref", "keyword", "delim", "emph", "strong",
++        "string",
++    ];
++
++    const NONE: u8 = u8::MAX;
++    const COMMENT: u8 = 0;
++    const MACRO: u8 = 1;
++    const HEADING: u8 = 2;
++    const LABEL: u8 = 3;
++    const REF: u8 = 4;
++    const KEYWORD: u8 = 5;
++    const DELIM: u8 = 6;
++    const EMPH: u8 = 7;
++    const STRONG: u8 = 8;
++    const STRING: u8 = 9;
++
++    /// Each byte's type: spans painted over, outer first.
++    struct Canvas(Vec<u8>);
++
++    impl Canvas {
++        fn paint(&mut self, range: TextRange, kind: u8) {
++            let (from, to) = (usize::from(range.start()), usize::from(range.end()));
++            let end = to.min(self.0.len());
++            self.0[from.min(end)..end].fill(kind);
++        }
++    }
++
++    /// A group's inside: without its braces, or the space the parser
++    /// gives the group after them (`\section{Title}` and a line break).
++    fn inner(node: &latex::SyntaxNode) -> TextRange {
++        let range = node.text_range();
++        let start = range.start() + TextSize::from(1);
++        let close = node
++            .children_with_tokens()
++            .filter_map(|element| element.into_token())
++            .filter(|t| t.kind() == latex::R_CURLY || t.kind() == latex::R_BRACK)
++            .last();
++        let end = match close {
++            Some(close) => close.text_range().start(),
++            // Not closed: up to the last of it that isn't space.
++            None => node
++                .children_with_tokens()
++                .filter(|element| {
++                    !matches!(element.kind(), latex::WHITESPACE | latex::COMMENT)
++                })
++                .last()
++                .map_or(range.end(), |element| element.text_range().end()),
++        };
++        TextRange::new(start.min(end), end)
++    }
++
++    fn first_child(node: &latex::SyntaxNode, kind: latex::SyntaxKind) -> Option<latex::SyntaxNode> {
++        node.children().find(|child| child.kind() == kind)
++    }
++
++    /// The names a node's word groups hold (labels, keys, files).
++    fn keys(node: &latex::SyntaxNode, canvas: &mut Canvas, kind: u8) {
++        for group in node.children().filter(|child| {
++            matches!(
++                child.kind(),
++                latex::CURLY_GROUP_WORD | latex::CURLY_GROUP_WORD_LIST | latex::BRACK_GROUP_WORD
++            )
++        }) {
++            for key in group.children().filter(|c| c.kind() == latex::KEY) {
++                canvas.paint(key.text_range(), kind);
++            }
++        }
++    }
++
++    fn command_name(node: &latex::SyntaxNode) -> Option<String> {
++        node.children_with_tokens()
++            .filter_map(|e| e.into_token())
++            .find(|t| t.kind() == latex::COMMAND_NAME)
++            .map(|t| t.text().to_string())
++    }
++
++    fn latex(root: latex::SyntaxNode, canvas: &mut Canvas) {
++        // Spans first, outer before inner: titles, emphasis.
++        for node in root.descendants() {
++            match node.kind() {
++                latex::PART
++                | latex::CHAPTER
++                | latex::SECTION
++                | latex::SUBSECTION
++                | latex::SUBSUBSECTION
++                | latex::PARAGRAPH
++                | latex::SUBPARAGRAPH => {
++                    if let Some(title) = first_child(&node, latex::CURLY_GROUP) {
++                        canvas.paint(inner(&title), HEADING);
++                    }
++                }
++                latex::GENERIC_COMMAND => {
++                    let kind = match command_name(&node).as_deref() {
++                        Some("\\emph" | "\\textit" | "\\textsl") => EMPH,
++                        Some("\\textbf") => STRONG,
++                        _ => continue,
++                    };
++                    if let Some(arg) = first_child(&node, latex::CURLY_GROUP) {
++                        canvas.paint(inner(&arg), kind);
++                    }
++                }
++                latex::BLOCK_COMMENT => canvas.paint(node.text_range(), COMMENT),
++                _ => {}
++            }
++        }
++
++        // Then names, in their commands.
++        for node in root.descendants() {
++            match node.kind() {
++                latex::LABEL_DEFINITION => keys(&node, canvas, LABEL),
++                latex::LABEL_REFERENCE | latex::LABEL_REFERENCE_RANGE | latex::CITATION => {
++                    keys(&node, canvas, REF)
++                }
++                latex::BEGIN
++                | latex::END
++                | latex::ENVIRONMENT_DEFINITION
++                | latex::THEOREM_DEFINITION_AMSTHM
++                | latex::THEOREM_DEFINITION_THMTOOLS => {
++                    if let Some(name) = first_child(&node, latex::CURLY_GROUP_WORD) {
++                        for key in name.children().filter(|c| c.kind() == latex::KEY) {
++                            canvas.paint(key.text_range(), KEYWORD);
++                        }
++                    }
++                }
++                latex::LATEX_INCLUDE
++                | latex::BIBLATEX_INCLUDE
++                | latex::BIBTEX_INCLUDE
++                | latex::GRAPHICS_INCLUDE
++                | latex::SVG_INCLUDE
++                | latex::INKSCAPE_INCLUDE
++                | latex::VERBATIM_INCLUDE
++                | latex::IMPORT => keys(&node, canvas, STRING),
++                _ => {}
++            }
++        }
++
++        // And the tokens themselves.
++        for token in root
++            .descendants_with_tokens()
++            .filter_map(|e| e.into_token())
++        {
++            let kind = match token.kind() {
++                latex::COMMENT => COMMENT,
++                latex::VERBATIM | latex::HREF => STRING,
++                latex::DOLLAR => DELIM,
++                latex::COMMAND_NAME => match token.text() {
++                    "\\(" | "\\)" | "\\[" | "\\]" => DELIM,
++                    _ => MACRO,
++                },
++                _ => continue,
++            };
++            canvas.paint(token.text_range(), kind);
++        }
++    }
++
++    fn bibtex(root: bibtex::SyntaxNode, canvas: &mut Canvas) {
++        for element in root.descendants_with_tokens() {
++            match element {
++                rowan::NodeOrToken::Node(node) => {
++                    // A field's value: what follows its `=`.
++                    if node.parent().is_some_and(|p| p.kind() == bibtex::FIELD) {
++                        canvas.paint(node.text_range(), STRING);
++                    } else if node.kind() == bibtex::JUNK {
++                        canvas.paint(node.text_range(), COMMENT);
++                    }
++                }
++                rowan::NodeOrToken::Token(token) => {
++                    let parent = token.parent().map(|p| p.kind());
++                    let kind = match token.kind() {
++                        bibtex::TYPE => KEYWORD,
++                        bibtex::NAME if parent == Some(bibtex::FIELD) => MACRO,
++                        bibtex::NAME => LABEL,
++                        bibtex::COMMAND_NAME => MACRO,
++                        bibtex::JUNK => COMMENT,
++                        _ => continue,
++                    };
++                    canvas.paint(token.text_range(), kind);
++                }
++            }
++        }
++    }
++
++    /// The document's tokens, as LSP encodes them: one a run of a type,
++    /// cut at line ends.
++    pub fn of(document: &Document) -> Vec<SemanticToken> {
++        let text = &document.text;
++        let mut canvas = Canvas(vec![NONE; text.len()]);
++        if let Some(data) = document.data.as_tex() {
++            latex(data.root_node(), &mut canvas);
++        } else if let Some(data) = document.data.as_bib() {
++            bibtex(data.root_node(), &mut canvas);
++        } else {
++            return Vec::new();
++        }
++
++        let bytes = text.as_bytes();
++        let index = &document.line_index;
++        let mut out = Vec::new();
++        let mut last = Position::new(0, 0);
++        let mut i = 0;
++        while i < bytes.len() {
++            let kind = canvas.0[i];
++            if kind == NONE || bytes[i] == b'\n' || bytes[i] == b'\r' {
++                i += 1;
++                continue;
++            }
++            let start = i;
++            while i < bytes.len()
++                && canvas.0[i] == kind
++                && bytes[i] != b'\n'
++                && bytes[i] != b'\r'
++            {
++                i += 1;
++            }
++            // On a character's boundaries: spans are the tree's.
++            let (Some(from), Some(to)) = (
++                index.line_col_lsp(TextSize::from(start as u32)),
++                index.line_col_lsp(TextSize::from(i as u32)),
++            ) else {
++                continue;
++            };
++            let delta_line = from.line - last.line;
++            out.push(SemanticToken {
++                delta_line,
++                delta_start: if delta_line == 0 {
++                    from.character - last.character
++                } else {
++                    from.character
++                },
++                length: to.character - from.character,
++                token_type: kind as u32,
++                token_modifiers_bitset: 0,
++            });
++            last = from;
++        }
++        out
++    }
++}

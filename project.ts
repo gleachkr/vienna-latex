@@ -355,3 +355,12 @@ export function diagnosticsOf(
   }
   return out;
 }
+
+/** The LSP range of `from`..`to` in `text` (UTF-16, as both count). */
+export function rangeIn(text: string, from: number, to: number): lsp.Range {
+  const position = (at: number): lsp.Position => {
+    const line = text.slice(0, at).split("\n");
+    return { line: line.length - 1, character: (line.at(-1) ?? "").length };
+  };
+  return { start: position(from), end: position(to) };
+}

@@ -1,9 +1,19 @@
 LaTeX for Vienna
 Copyright 2026 Graham Leach-Krouse
 
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Licensed under the GNU General Public License, version 3 (see LICENSE):
+it compiles in TexLab, which is under that licence.
 
 The built plugin bundles code by others, each under its own licence,
-listed with its licence text in THIRD-PARTY-NOTICES.md. The files it pins
-and Vienna downloads (the TeX engine's WebAssembly and bundle) and the TeX
-files it fetches come from their own hosts, under their own licences.
+listed with its licence text in THIRD-PARTY-NOTICES.md: among them
+TexLab (GPL-3.0), built for the browser from its source and our patch
+(texlab/). The files it pins and Vienna downloads (the TeX engine's
+WebAssembly and bundle) and the TeX files it fetches come from their own
+hosts, under their own licences.
+
+The source of this build, complete (GPL-3.0 §6): SOURCE, served beside
+this file, names the commit of https://github.com/gleachkr/vienna-latex
+it was built from. That commit's flake.nix builds the plugin (`nix
+build`), TexLab with it: TexLab v5.26.0, from
+https://github.com/latex-lsp/texlab (tag v5.26.0), with our patch,
+texlab/web.patch, which compiles tex-fmt 0.5.7 in.

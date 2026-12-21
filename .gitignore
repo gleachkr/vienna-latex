@@ -3,3 +3,5 @@ dist/
 result
 /.vienna
 tests/e2e/out/
+texlab/texlab_bg.wasm
+result-*

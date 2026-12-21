@@ -23,6 +23,7 @@
           "nixpkgs"
         ],
         "systems": "systems",
+        "texlab": "texlab",
         "vienna": "vienna"
       }
     },
@@ -56,17 +57,34 @@
         "type": "github"
       }
     },
+    "texlab": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1782415060,
+        "narHash": "sha256-MG9pyjRboXlANhw4sa2WKrHovivtLxLbvyCN+Jy4/Tc=",
+        "owner": "latex-lsp",
+        "repo": "texlab",
+        "rev": "45c3ced6790b508a12a2aab1938e58023173017e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "latex-lsp",
+        "ref": "v5.26.0",
+        "repo": "texlab",
+        "type": "github"
+      }
+    },
     "vienna": {
       "inputs": {
         "nixpkgs": "nixpkgs",
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1797711251,
-        "narHash": "sha256-KG/iNrv9inqMA4zKOgvVGBD5dQAbyWeYm9/3KEXxoXs=",
+        "lastModified": 1797865737,
+        "narHash": "sha256-9+tYXTedB4Aw2DdZ4oKJpKaPbP6ZpIYuMkxftzWTh6g=",
         "owner": "gleachkr",
         "repo": "Vienna",
-        "rev": "087723fe88d2b78158c4fe610a494acf1f4d5424",
+        "rev": "3ee703adc1635d923487dc58bb96b37983b33a92",
         "type": "github"
       },
       "original": {

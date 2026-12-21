@@ -36,8 +36,8 @@ const scenarios: Scenario[] = [
       await open(context, "eq.auf", "fixture/latex");
       await allowPlugins(page, [
         "tectonic_wasm.wasm",
-        "22 files from",
-        "(29.4 MB)",
+        "23 files from",
+        "(39.6 MB)",
         "texlive2026.texlyre.org",
         "May keep files in this browser between visits, shared by every repository using it.",
       ]);
@@ -166,7 +166,7 @@ const scenarios: Scenario[] = [
       await page.caret("everything");
       await page.type("\\nope ");
       await page.waitFor(
-        "[...document.querySelectorAll('.cm-lintRange')].some(e => e.textContent.includes('nope'))",
+        "[...document.querySelectorAll('.cm-lintRange-error')].some(e => e.textContent.includes('nope'))",
         "TeX's error on the line",
       );
       await page.hover({ text: "nope" });
@@ -177,7 +177,7 @@ const scenarios: Scenario[] = [
       await waitForPreview((p) => p.stale, "the drawing dimmed");
       for (let i = 0; i < 6; i++) await page.press("Backspace");
       await page.waitFor(
-        "!document.querySelector('.cm-lintRange')",
+        "!document.querySelector('.cm-lintRange-error, .cm-lintRange-warning')",
         "the error gone",
       );
       await waitForPreview((p) => !p.stale, "the drawing back");
@@ -245,8 +245,10 @@ const scenarios: Scenario[] = [
         "the sentence's line",
       );
 
-      // The plugin's language features: the section highlighted, the
-      // outline, a label in another file completed in \ref, and gone to.
+      // The plugin's language features (TexLab's): the section
+      // highlighted, the outline, a label in another file completed in
+      // \ref, and gone to; a reference to no label, said so before TeX
+      // runs; a citation's entry, on hover.
       const marked = (kind: string, text: string) =>
         `[...document.querySelectorAll('.cm-sem-${kind}')].map(e => e.textContent).join('').includes(${JSON.stringify(text)})`;
       await page.waitFor(marked("heading", "Introduction"), "the heading");
@@ -255,7 +257,7 @@ const scenarios: Scenario[] = [
         "!document.querySelector('#outline').hidden && document.querySelector('#outline-list').textContent.includes('Introduction')",
         "the outline",
       );
-      await page.caret("everything");
+      await page.caret("here.", 5);
       await page.type(" (\\ref{th");
       await page.waitFor(
         "[...document.querySelectorAll('.cm-tooltip-autocomplete li')].some(li => li.textContent.includes('thm:chain'))",
@@ -275,6 +277,34 @@ const scenarios: Scenario[] = [
         "document.querySelector('.cm-activeLine')?.textContent.includes('\\\\label{thm:chain}')",
         "the label's line",
       );
+      await page.caret("; see", 2);
+      await page.type("\\ref{nowhere} ");
+      await page.waitFor(
+        "[...document.querySelectorAll('.cm-lintRange-error')].some(e => e.textContent.includes('nowhere'))",
+        "a reference to no label",
+      );
+      await page.hover({ text: "nowhere" });
+      await page.waitFor(
+        "(document.querySelector('.cm-tooltip-lint')?.textContent ?? '').includes('Undefined reference')",
+        "TexLab's message",
+      );
+      for (let i = 0; i < "\\ref{nowhere} ".length; i++)
+        await page.press("Backspace");
+      await page.hover({ text: "leibniz" });
+      await page.waitFor(
+        "(document.querySelector('.cm-tooltip-hover')?.textContent ?? '').includes('Discourse on Metaphysics')",
+        "the entry, on hover",
+      );
+      // And beside the suggestions in \cite, resolved when it's chosen.
+      await page.caret("}.", 2);
+      await page.type(" \\cite{lei");
+      await page.waitFor(
+        "(document.querySelector('.cm-completionInfo')?.textContent ?? '').includes('Discourse on Metaphysics')",
+        "the entry, beside the suggestion",
+      );
+      await page.press("Escape");
+      for (let i = 0; i < " \\cite{lei".length; i++)
+        await page.press("Backspace");
 
       // "Export PDF", from the palette: caught here, not saved.
       await page.eval(`(() => {
@@ -317,18 +347,18 @@ const scenarios: Scenario[] = [
       // document's labels complete in it; a name that's no file, warned of.
       await page.click({ selector: '#files [data-path="paper/notes.tex"]' });
       await page.waitFor(currentIs("paper/notes.tex"), "notes.tex open");
-      await page.caret("Notes on");
-      await page.type("\\ref{th");
+      await page.caret("}.", 2);
+      await page.type(" \\ref{th");
       await page.waitFor(
         "[...document.querySelectorAll('.cm-tooltip-autocomplete li')].some(li => li.textContent.includes('thm:chain'))",
         "the paper's label offered in notes.tex",
       );
       await page.press("Escape");
-      for (let i = 0; i < 7; i++) await page.press("Backspace");
+      for (let i = 0; i < 8; i++) await page.press("Backspace");
       await page.caret("main.tex");
       await page.type("x");
       await page.waitFor(
-        "[...document.querySelectorAll('.cm-lintRange')].some(e => e.textContent.includes('xmain.tex'))",
+        "[...document.querySelectorAll('.cm-lintRange-warning')].some(e => e.textContent.includes('xmain.tex'))",
         "the root comment's name, warned of",
       );
       await page.hover({ text: "xmain.tex" });
@@ -338,8 +368,17 @@ const scenarios: Scenario[] = [
       );
       await page.press("Backspace");
       await page.waitFor(
-        "!document.querySelector('.cm-lintRange')",
+        "!document.querySelector('.cm-lintRange-error, .cm-lintRange-warning')",
         "the warning gone",
+      );
+      // Formatted (tex-fmt, in TexLab): a line's stray indent goes.
+      await page.caret("}.", 2);
+      await page.press("Enter");
+      await page.type("     Indented by mistake.");
+      await page.press("f", "shift", "alt");
+      await page.waitFor(
+        "[...document.querySelectorAll('.cm-line')].some(l => l.textContent === 'Indented by mistake.')",
+        "the file formatted",
       );
 
       // What it keeps in this browser, in the settings: measured, and
@@ -364,8 +403,9 @@ const scenarios: Scenario[] = [
       );
       const kept = (text: string) =>
         `[...document.querySelectorAll('#settings .kept-state')].some(s => s.textContent === ${JSON.stringify(text)})`;
-      // The 22 files pinned (29.4 MB), and the one kept by hand.
-      await page.waitFor(kept("23 files, 31.9 MB"), "what LaTeX keeps");
+      // The 23 files pinned (39.6 MB: TeX's, and TexLab's), and the one
+      // kept by hand.
+      await page.waitFor(kept("24 files, 42.1 MB"), "what LaTeX keeps");
       await page.click({ selector: "#settings .kept button" });
       await page.waitFor(kept("Nothing"), "what it kept, cleared");
       await page.press("Escape");

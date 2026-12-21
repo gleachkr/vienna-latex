@@ -6,9 +6,15 @@ Aufbau project in LaTeX: documents compiled in the browser after edits
 a WebAssembly build of Tectonic), TeX's errors and warnings on the
 files, a preview of the PDF that goes to the source line double-clicked
 (SyncTeX), PDF export, and the editor's features for `.tex` and `.bib`
-files: outline, labels and citations (go to, find, rename, complete),
-highlighting. A file that names its document in a `% !TeX root` comment
-is read as part of it.
+files, which are [TexLab](https://github.com/latex-lsp/texlab)'s, built
+for the browser (`texlab/`): outline, labels and citations (go to, find,
+rename, complete, hover), commands and environments to complete (with
+those of the packages a file uses), links to the files it reads,
+folding, names across the files, formatting (`.tex` by
+[tex-fmt](https://github.com/WGUNDERWOOD/tex-fmt), compiled in), highlighting,
+and what's wrong before TeX runs (a reference to no label, a citation of
+no entry). A file that names its document in a `% !TeX root` comment is
+read as part of it.
 
 ## Using it
 
@@ -20,7 +26,8 @@ url = "https://grahamlk.me/vienna-latex/"
 ```
 
 Vienna asks before running it, saying what it downloads (the engine and
-its TeX bundle: about 29 MB, kept in the browser), what it reaches
+its TeX bundle, and TexLab: about 40 MB, kept in the browser), what it
+reaches
 (TeXlyre's TeX Live 2026 server, for files the bundle lacks, each fetched
 once and kept in Vienna's cache) and what it may do (keep that cache).
 
@@ -39,7 +46,15 @@ bun run e2e          # its scenario, run by Vienna's runner in Chromium
                      # and Firefox (--site: against Vienna's built site)
 nix build            # the plugin, as served: result/
 bun run build        # the same, into dist/
+bun scripts/texlab.ts  # TexLab's build (nix build .#texlab) into
+                       # texlab/: its glue and notices, plugin.json's pin
 ```
+
+TexLab is its release `flake.nix` pins, with `texlab/web.patch` (see
+`texlab/default.nix`); its WebAssembly isn't committed, but pinned by its
+hash, and written by `bun scripts/texlab.ts`, which CI runs with
+`--check`. To change the patch, apply it to a checkout of the release,
+change that, and write the patch again (`git diff`).
 
 To work on Vienna and the plugin together, name a checkout of Vienna:
 `VIENNA=../Vienna bun install` (and `bun run e2e`); `.vienna` is then a
@@ -51,5 +66,7 @@ dependency change, `bun scripts/notices.ts` (a test checks it's current).
 
 ## Licence
 
-Apache 2.0 (`LICENSE`, `NOTICE`). The packages it bundles keep their own
-licences, listed in `THIRD-PARTY-NOTICES.md`.
+GPL-3.0 (`LICENSE`, `NOTICE`), as TexLab is, which it compiles in. The
+packages it bundles keep their own licences, listed in
+`THIRD-PARTY-NOTICES.md`. The site serves `SOURCE` beside them: the
+commit it was built from, its source (the deploy writes it).
