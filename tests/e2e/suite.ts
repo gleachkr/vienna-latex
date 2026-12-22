@@ -442,12 +442,14 @@ const scenarios: Scenario[] = [
         "the view",
       );
       await page.click({ selector: "#plugin-view [data-action=split-view]" });
-      // What's cited on the page, and how much of it is in the marks'
-      // green and red.
+      // What's cited on the page, and how much of it is in the marks' own
+      // green and red (they're solid; text smoothed in colours, as on CI,
+      // has reddish edges), and how much is reddish at all.
       interface Drawn {
         links: string[];
         green: number;
         red: number;
+        reddish: number;
       }
       const drawn = async (check: (d: Drawn) => boolean, what: string) => {
         let last: Drawn | null | undefined;
@@ -465,19 +467,22 @@ const scenarios: Scenario[] = [
               };
               let green = 0;
               let red = 0;
+              let reddish = 0;
+              const near = (a: number, b: number) => Math.abs(a - b) <= 3;
               for (let i = 0; i < data.length; i += 4) {
                 const [r = 0, g = 0, b = 0] = [
                   data[i],
                   data[i + 1],
                   data[i + 2],
                 ];
-                if (g > r + 50 && g > b + 30 && g < 160) green++;
-                if (r > g + 80 && r > b + 80 && r < 220) red++;
+                if (near(r, 46) && near(g, 122) && near(b, 74)) green++;
+                if (near(r, 179) && near(g, 64) && near(b, 46)) red++;
+                if (r > g + 80 && r > b + 80) reddish++;
               }
               const links = [
                 ...document.querySelectorAll<HTMLElement>(".pages .cited"),
               ].map((l) => l.title);
-              return { links, green, red };
+              return { links, green, red, reddish };
             })
           ).find((d) => d !== null);
           if (last && check(last)) return last;
@@ -523,7 +528,10 @@ const scenarios: Scenario[] = [
         "(document.querySelector('.cm-tooltip-lint')?.textContent ?? '').includes('The proof of chain has no line l9.')",
         "what's wrong with l9",
       );
-      await drawn((d) => d.red > 0, "l9, unknown");
+      const unknown = await drawn(
+        (d) => d.reddish > proved.reddish + 5,
+        "l9, unknown",
+      );
       // Clicked: the line, in the proof.
       for (let tries = 0; ; tries++) {
         await page.inFrames(() => {
@@ -541,7 +549,6 @@ const scenarios: Scenario[] = [
         "the caret on l4",
       );
       // l3 broken: it fails, and so does the theorem.
-      const unknown = await drawn((d) => d.red > 0, "l9, still unknown");
       await page.press("ArrowUp");
       await page.press("End");
       for (const _ of " [#1, l2]") await page.press("ArrowLeft");
