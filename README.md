@@ -31,6 +31,40 @@ reaches
 (TeXlyre's TeX Live 2026 server, for files the bundle lacks, each fetched
 once and kept in Vienna's cache) and what it may do (keep that cache).
 
+## Citing the project
+
+A document that loads the package `vienna` can cite the project's
+theorems, and the lines of their proofs, as they stand. The plugin makes
+the package; it isn't a file of the repository.
+
+```latex
+\usepackage{vienna}
+
+\vtheorem{add_comm}        % stated: its name, comment and statement
+\vthm{add_comm}            % named in the text
+\vstep{add_comm}{l3}       % a line of its proof, by its label
+\vstep[so far]{add_comm}{l3}    % the same, in those words
+\vstepshown{add_comm}{l3}  % the line's label and formula
+\vtheoremlayout{list}      % from here: rule (the default), list, inline
+\vtheorem[inline]{add_comm}     % for one
+\vstatusmarks{off}         % no marks from here (a final copy)
+```
+
+(With a `v`, since `\theorem` and `\thm` are often `\newtheorem`'s.) Each
+is a link, which a click in the preview follows, and has a mark for how
+it stands: green if proved, only outlined if it rests on something that
+isn't, amber if open, red if failing, grey and
+outlined if there's no proof. A name that repeats is written with its
+file: `\vthm{nat.mm0#add_comm}`. Names, labels and layouts complete, and
+ones there are none of are errors in the editor.
+
+Statements are shown as their theories display them. A symbol LaTeX has no
+command for is taken from the text font, and if that hasn't it, shown as
+its code (`[U+A66E]`).
+
+To compile elsewhere, the document needs a `vienna.sty` there; the plugin
+doesn't export its own yet.
+
 ## Working on it
 
 It's built on Vienna's plugin contract (`@aufbau/vienna-plugin`), which

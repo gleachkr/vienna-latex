@@ -411,6 +411,151 @@ const scenarios: Scenario[] = [
       await page.press("Escape");
     },
   },
+  {
+    // The project's theorems and lines of their proofs, cited (the package
+    // `vienna`): drawn with how they stand, a click on one shows it in the
+    // project; labels completed; one there's none of, an error; and one
+    // broken in the proof, marked.
+    name: "latex-cites",
+    async run(context) {
+      const { page } = context;
+      await open(context, "eq.auf", "fixture/latex");
+      await allowPlugins(page, ["tectonic_wasm.wasm"]);
+      const main = '#files [data-path="paper/main.tex"]';
+      await page.waitFor(`!!document.querySelector('${main}')`, "main.tex");
+      await page.click({ selector: main });
+      await page.waitFor(currentIs("paper/main.tex"), "main.tex open");
+      await page.waitFor(
+        "!!document.querySelector('.cm-sem-macro')",
+        "the plugin running",
+        90_000,
+      );
+      await page.press("k", "ctrl");
+      await page.waitFor(
+        "!document.querySelector('#palette').hidden",
+        "the palette",
+      );
+      await page.type("Show Preview");
+      await page.press("Enter");
+      await page.waitFor(
+        "!document.querySelector('#plugin-view').hidden",
+        "the view",
+      );
+      await page.click({ selector: "#plugin-view [data-action=split-view]" });
+      // What's cited on the page, and how much of it is in the marks'
+      // green and red.
+      interface Drawn {
+        links: string[];
+        green: number;
+        red: number;
+      }
+      const drawn = async (check: (d: Drawn) => boolean, what: string) => {
+        let last: Drawn | null | undefined;
+        for (const start = Date.now(); Date.now() - start < 90_000; ) {
+          last = (
+            await page.inFrames<Drawn | null>(() => {
+              const canvas = document.querySelector<HTMLCanvasElement>(
+                ".pages:not(.stale) canvas",
+              );
+              if (!canvas) return null;
+              const { data } = canvas
+                .getContext("2d")
+                ?.getImageData(0, 0, canvas.width, canvas.height) ?? {
+                data: [],
+              };
+              let green = 0;
+              let red = 0;
+              for (let i = 0; i < data.length; i += 4) {
+                const [r = 0, g = 0, b = 0] = [
+                  data[i],
+                  data[i + 1],
+                  data[i + 2],
+                ];
+                if (g > r + 50 && g > b + 30 && g < 160) green++;
+                if (r > g + 80 && r > b + 80 && r < 220) red++;
+              }
+              const links = [
+                ...document.querySelectorAll<HTMLElement>(".pages .cited"),
+              ].map((l) => l.title);
+              return { links, green, red };
+            })
+          ).find((d) => d !== null);
+          if (last && check(last)) return last;
+          await Bun.sleep(150);
+        }
+        throw new Error(
+          `Timed out waiting for ${what}: ${JSON.stringify(last)}`,
+        );
+      };
+      const proved = await drawn(
+        (d) =>
+          d.links.includes("Show eq.mm0#chain") &&
+          d.links.includes("Show line l3 of eq.mm0#chain") &&
+          d.links.includes("Show line l4 of eq.mm0#chain") &&
+          d.green > 20 &&
+          d.red === 0,
+        "the theorem and the steps cited, proved",
+      );
+      await page.screenshot(
+        `${import.meta.dir}/out/${context.browser}/latex-cites.png`,
+      );
+      // A label, completed: the proof's, in order.
+      await page.caret("Checked as");
+      await page.type("\\vste");
+      await page.waitFor(
+        "[...document.querySelectorAll('.cm-tooltip-autocomplete li')].some(li => li.textContent.includes('vstepshown'))",
+        "the package's commands offered",
+      );
+      await page.press("Escape");
+      await page.type("p{chain}{");
+      await page.waitFor(
+        "[...document.querySelectorAll('.cm-tooltip-autocomplete li')].filter(li => /^l[1-4]/.test(li.textContent)).length === 4",
+        "the proof's labels offered",
+      );
+      await page.press("Escape");
+      await page.type("l9} ");
+      await page.waitFor(
+        "[...document.querySelectorAll('.cm-lintRange-error')].some(e => e.textContent === 'l9')",
+        "an error on l9",
+      );
+      await page.hover({ text: "l9" });
+      await page.waitFor(
+        "(document.querySelector('.cm-tooltip-lint')?.textContent ?? '').includes('The proof of chain has no line l9.')",
+        "what's wrong with l9",
+      );
+      await drawn((d) => d.red > 0, "l9, unknown");
+      // Clicked: the line, in the proof.
+      for (let tries = 0; ; tries++) {
+        await page.inFrames(() => {
+          document
+            .querySelector('.pages .cited[title^="Show line l4"]')
+            ?.setAttribute("data-e2e", "step");
+        });
+        await page.clickInFrame(".plugin-panel-frame", "[data-e2e=step]");
+        await Bun.sleep(300);
+        if (await page.eval<boolean>(currentIs("eq.auf"))) break;
+        if (tries === 10) throw new Error("The link didn't show the step");
+      }
+      await page.waitFor(
+        "document.querySelector('.cm-activeLine')?.textContent.startsWith('l4:')",
+        "the caret on l4",
+      );
+      // l3 broken: it fails, and so does the theorem.
+      const unknown = await drawn((d) => d.red > 0, "l9, still unknown");
+      await page.press("ArrowUp");
+      await page.press("End");
+      for (const _ of " [#1, l2]") await page.press("ArrowLeft");
+      await page.type("x");
+      await page.press("Escape");
+      await drawn(
+        (d) => d.red > unknown.red + 20 && d.green < proved.green,
+        "l3 marked failing, and the theorem",
+      );
+      await page.screenshot(
+        `${import.meta.dir}/out/${context.browser}/latex-cites-failing.png`,
+      );
+    },
+  },
 ];
 
 const suite: Suite = {

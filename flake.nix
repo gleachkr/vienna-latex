@@ -55,7 +55,7 @@
             # Update when bun.lock changes: set it to nixpkgs.lib.fakeHash,
             # build, and take the hash Nix says it got (left as it was, Nix
             # may reuse what it has under the old one).
-            depsHash = "sha256-/r4DnW8q6ylMojZsnPvFQQb6eAgvYA2xUF2yWi8juqY=";
+            depsHash = "sha256-aMa4L5XO0NJ3+XCosSrO87kpjNVbNKH+TtoWQUtzeuo=";
           };
         }
       );

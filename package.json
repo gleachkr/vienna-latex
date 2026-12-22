@@ -16,6 +16,7 @@
     "e2e": "bun scripts/vienna.ts e2e"
   },
   "devDependencies": {
+    "@aufbau/syntax": "0.0.8",
     "@biomejs/biome": "2.5.2",
     "@types/bun": "^1.4.5",
     "glyphtex-engine": "0.1.7",

@@ -7,9 +7,11 @@
 // policy forbids. While the document doesn't compile, the last drawing
 // stays, dimmed. SyncTeX (the worker's): a place double-clicked shows its
 // source in the editor; the caret's line is marked, briefly, on its page,
-// scrolled to if it's out of sight.
+// scrolled to if it's out of sight. A cited theorem or proof line (a
+// `vienna:` link, cite.ts) clicked is shown in the editor.
 
 import type { FrameVienna } from "@aufbau/vienna-plugin";
+import { linkedBy } from "@aufbau/vienna-project/links";
 import * as pdfjs from "pdfjs-dist";
 import * as pdfWorker from "pdfjs-dist/build/pdf.worker.mjs";
 import type { FromView, ToView } from "./messages";
@@ -29,6 +31,8 @@ body { font-family: var(--ui); color: var(--ink); }
 .pages .page { position: relative; margin: 0 auto ${GAP}px; background: #fff; box-shadow: 0 0 0 0.6px var(--rule); }
 .pages canvas { display: block; }
 .pages.stale canvas { opacity: 0.45; }
+.pages .cited { position: absolute; border-radius: 2px; cursor: pointer; }
+.pages .cited:hover, .pages .cited:focus-visible { background: color-mix(in srgb, var(--gold) 25%, transparent); outline: none; }
 .pages .mark { position: absolute; pointer-events: none; background: var(--gold); opacity: 0; border-radius: 2px; animation: mark 1.6s ease-out forwards; }
 @keyframes mark { 0% { opacity: 0.35; } 60% { opacity: 0.25; } 100% { opacity: 0; } }
 .note { margin: 3rem auto; max-width: 30rem; text-align: center; color: var(--muted); font-size: 13px; }
@@ -98,6 +102,7 @@ async function paint(
   const ratio = window.devicePixelRatio || 1;
   const scale = Number(holder.dataset.scale);
   let task: ReturnType<pdfjs.PDFPageProxy["render"]>;
+  let links: HTMLElement[] = [];
   const canvas = document.createElement("canvas");
   try {
     const page = await doc.getPage(Number(holder.dataset.page));
@@ -106,6 +111,8 @@ async function paint(
     canvas.height = Math.floor(viewport.height);
     canvas.style.width = holder.style.width;
     canvas.style.height = holder.style.height;
+    if (!holder.querySelector(".cited")) links = await linksOf(page, scale);
+    if (painting.has(holder)) return;
     task = page.render({ canvas, viewport });
   } catch {
     return;
@@ -114,12 +121,57 @@ async function paint(
   try {
     await task.promise;
     // Behind the mark, if there's one; not if let go meanwhile.
-    if (painting.get(holder) === task) holder.prepend(canvas);
+    if (painting.get(holder) === task) holder.prepend(canvas, ...links);
   } catch {
     // Stopped: out of sight, or the document let go.
   } finally {
     if (painting.get(holder) === task) painting.delete(holder);
   }
+}
+
+/** A point of a PDF page (from its bottom left) on the page as drawn. */
+const placed = (
+  [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0]: readonly number[],
+  x: number,
+  y: number,
+): [number, number] => [a * x + c * y + e, b * x + d * y + f];
+
+/** What's cited on a page, each a link over its place there. */
+async function linksOf(
+  page: pdfjs.PDFPageProxy,
+  scale: number,
+): Promise<HTMLElement[]> {
+  const viewport = page.getViewport({ scale });
+  const out: HTMLElement[] = [];
+  for (const annotation of await page.getAnnotations()) {
+    // pdf.js makes a link of the web's schemes only; this is what it said.
+    const to = linkedBy(String(annotation.unsafeUrl ?? ""));
+    if (!to) continue;
+    const { rect } = annotation as { rect: [number, number, number, number] };
+    const [x1, y1] = placed(viewport.transform, rect[0], rect[1]);
+    const [x2, y2] = placed(viewport.transform, rect[2], rect[3]);
+    const link = document.createElement("div");
+    link.className = "cited";
+    link.setAttribute("role", "link");
+    link.tabIndex = 0;
+    link.title =
+      to.label === undefined
+        ? `Show ${to.id}`
+        : `Show line ${to.label} of ${to.id}`;
+    link.style.left = `${Math.min(x1, x2)}px`;
+    link.style.top = `${Math.min(y1, y2)}px`;
+    link.style.width = `${Math.abs(x2 - x1)}px`;
+    link.style.height = `${Math.abs(y2 - y1)}px`;
+    const show = () => vienna.post({ show: to.id, step: to.label });
+    link.addEventListener("click", show);
+    link.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") show();
+    });
+    // Not the page's double-click, to its source.
+    link.addEventListener("dblclick", (event) => event.stopPropagation());
+    out.push(link);
+  }
+  return out;
 }
 
 function unpaint(holder: HTMLElement): void {

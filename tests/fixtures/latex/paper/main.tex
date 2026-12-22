@@ -3,6 +3,7 @@
 \usepackage{graphicx}
 \usepackage{tikz}
 \usepackage{hyperref}
+\usepackage{vienna}
 \input{../shared/macros}
 \newtheorem{theorem}{Theorem}
 \title{Equality, by chains}
@@ -14,6 +15,9 @@
 \begin{theorem}\label{thm:chain}
 If $0 = s\,0$ and $s\,0 = s\,s\,0$ then $0 = s\,s\,0$; see \cite{leibniz}.
 \end{theorem}
+Checked as \vthm{chain}: by \vstep{chain}{l3}, \vstep[the last step]{chain}{l4}.
+\vtheorem{chain}
+\vstepshown{chain}{l3}
 \begin{figure}[h]
 \centering
 \includegraphics[width=2cm]{figure.png}

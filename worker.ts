@@ -6,6 +6,12 @@
 // labels, citations, completion, highlighting, and what's wrong before TeX
 // runs, reported with TeX's own.
 //
+// A document that loads the package `vienna` is given it (cite.ts), with
+// the project's theorems and the lines of their proofs it cites, as they
+// stand by Aufbau's reports, which Vienna passes on; it's compiled again
+// when they change. A citation clicked in the preview is shown in the
+// editor.
+//
 // The engine is GlyphTeX (glyphtex-engine): Tectonic, so XeTeX, xdvipdfmx
 // and BibTeX, compiled to WebAssembly, with its TeX bundle and package
 // sets pinned in plugin.json. A file the engine misses is looked for, in
@@ -19,9 +25,19 @@
 // that worker, after a while, or sooner when an edit comes.
 
 import type { WorkerVienna } from "@aufbau/vienna-plugin";
+import { CitedProject } from "@aufbau/vienna-project/cited";
 import type * as lsp from "vscode-languageserver-protocol";
+import {
+  citationProblems,
+  citesProject,
+  commandsAt,
+  completionsAt,
+  STYLE,
+  styleFor,
+} from "./cite";
 import type { Compiled, EngineReply, EngineRequest } from "./engine";
 import engineSource from "./engine.ts?worker";
+import { LATEX } from "./math";
 import type { FromView, ToView } from "./messages";
 import {
   diagnosticsOf,
@@ -82,6 +98,12 @@ const LONGEST = 300_000;
 let root = "file:///";
 /** The text files, by project path. */
 const files = new Map<string, { text: string; version: number }>();
+/** The project's theorems and proofs, for citing (set up at `initialize`). */
+let project = new CitedProject(root, LATEX);
+/** They changed since what the documents cite was last checked. */
+let theoriesChanged = false;
+/** Each document's vienna.sty, as last given the engine; none if unused. */
+const styles = new Map<string, string>();
 /** Changed since last compiled. */
 const dirty = new Set<string>();
 /**
@@ -354,6 +376,9 @@ async function giveFiles(engine: Engine, document: string): Promise<void> {
   const wanted = new Map<string, string | Uint8Array>();
   for (const [path, file] of files)
     wanted.set(engineName(document, path), file.text);
+  // The package citing the project; a file of that name is the project's.
+  const style = styles.get(document);
+  if (style !== undefined && !wanted.has(STYLE)) wanted.set(STYLE, style);
   for (const [path, bytes] of binaries) {
     const name = engineName(document, path);
     if (bytes && !wanted.has(name)) wanted.set(name, bytes);
@@ -691,6 +716,24 @@ async function startTexLab(
   }
 }
 
+/**
+ * A document's vienna.sty as it stands, if a file it may read loads it: any
+ * TeX file but the other documents (it may read one by `..`).
+ */
+function styleOf(
+  document: string,
+  documents: ReadonlyMap<string, ReadonlySet<string>>,
+): string | undefined {
+  const reached = documents.get(document);
+  const read = [...textMap].flatMap(([path, text]) =>
+    /\.(tex|sty|cls)$/.test(path) &&
+    (reached?.has(path) || !documents.has(path))
+      ? [text]
+      : [],
+  );
+  return read.some(citesProject) ? styleFor(project, read) : undefined;
+}
+
 let busy: Promise<void> | null = null;
 let again = false;
 
@@ -728,6 +771,7 @@ async function compile(): Promise<void> {
       failing.delete(document);
       syncs.delete(document);
       took.delete(document);
+      styles.delete(document);
     }
   if (!documents.size || failure) {
     publish();
@@ -745,6 +789,10 @@ async function compile(): Promise<void> {
   }
   const changed = new Set(dirty);
   dirty.clear();
+  if (theoriesChanged) {
+    theoriesChanged = false;
+    publish();
+  }
   await list();
   // The document shown first, so the preview waits least.
   const first = documentFor(documents, caret ?? edited, rootsOf(texts()));
@@ -757,8 +805,13 @@ async function compile(): Promise<void> {
     const folder = folderOf(document);
     const reached = documents.get(document) ?? new Set();
     const read = syncs.get(document)?.tags;
+    const style = styleOf(document, documents);
+    const cited = style !== styles.get(document);
+    if (style === undefined) styles.delete(document);
+    else styles.set(document, style);
     if (
       reports.has(document) &&
+      !cited &&
       ![...changed].some(
         (p) =>
           reached.has(p) ||
@@ -853,6 +906,15 @@ function publish(): void {
       },
     ]);
   }
+  // What's cited that the project hasn't.
+  if ([...textMap.values()].some(citesProject))
+    for (const [path, text] of textMap)
+      if (isTex(path)) {
+        const problems = citationProblems(text, project.named(), (theorem) =>
+          project.labelsOf(theorem),
+        );
+        if (problems.length) add(path, files.get(path)?.version, problems);
+      }
   for (const path of new Set([...marked, ...all.keys()])) {
     const found = all.get(path);
     const diagnostics = found?.diagnostics ?? [];
@@ -936,8 +998,18 @@ function forward(path: string, line: number): void {
   if (mark) post({ kind: "mark", ...mark });
 }
 
-/** A place double-clicked in the preview: its source, in the editor. */
+/**
+ * A click in the preview: on a cited theorem, or a line of its proof, it
+ * shown in the editor; a double click elsewhere, its source.
+ */
 function fromView(message: FromView): void {
+  if ("show" in message) {
+    const place = project.placeOf(message.show, message.step);
+    if (!place) return;
+    const { uri, ...position } = place;
+    showAt(uri, position);
+    return;
+  }
   const document = shown?.document;
   const synced = document ? syncs.get(document) : undefined;
   // About pages drawn from another document's PDF: not this SyncTeX's.
@@ -948,13 +1020,55 @@ function fromView(message: FromView): void {
   );
   const path = found ? synced.files.get(found.tag) : undefined;
   if (!found || !path) return;
-  const at = { line: Math.max(0, found.line - 1), character: 0 };
   lastMark = `${document}:${path}:${found.line}`;
+  showAt(uriOf(path, root), {
+    line: Math.max(0, found.line - 1),
+    character: 0,
+  });
+}
+
+/** A place in a file, shown in the editor, the caret put there. */
+function showAt(uri: string, at: lsp.Position): void {
   void request("window/showDocument", {
-    uri: uriOf(path, root),
+    uri,
     selection: { start: at, end: at },
     takeFocus: true,
   }).catch(() => {});
+}
+
+/**
+ * Completions: a citation's name, label or layout, where one is written;
+ * else TexLab's, with the package's commands where it's used.
+ */
+function completions(params: lsp.CompletionParams): unknown {
+  const path = pathOf(params.textDocument.uri, root);
+  const text = path === null ? undefined : textMap.get(path);
+  const theirs = () =>
+    useTexLab(
+      (server) => server.request("textDocument/completion", params),
+      true,
+    );
+  if (
+    path === null ||
+    text === undefined ||
+    !isTexInput(path) ||
+    ![...textMap.values()].some(citesProject)
+  )
+    return theirs();
+  const { position } = params;
+  const before = (text.split("\n")[position.line] ?? "").slice(
+    0,
+    position.character,
+  );
+  const cited = completionsAt(project, before, position);
+  if (cited) return cited;
+  const commands = commandsAt(before, position);
+  const list = theirs() as lsp.CompletionItem[] | lsp.CompletionList | null;
+  if (!commands.length) return list;
+  if (!list) return commands;
+  return Array.isArray(list)
+    ? [...list, ...commands]
+    : { ...list, items: [...list.items, ...commands] };
 }
 
 /** "Export PDF": the PDF of the document reaching the caret's file. */
@@ -1001,7 +1115,12 @@ port.onmessage = (event) => {
       send({
         id,
         result: ours(
-          useTexLab((server) => server.request(method, params), true),
+          method === "textDocument/completion"
+            ? completions(params)
+            : // One of our own completions: it's all there.
+              method === "completionItem/resolve" && params.data == null
+              ? params
+              : useTexLab((server) => server.request(method, params), true),
         ),
       });
     } catch (error) {
@@ -1020,6 +1139,7 @@ port.onmessage = (event) => {
       return;
     case "initialize":
       if (typeof params?.rootUri === "string") root = params.rootUri;
+      project = new CitedProject(root, LATEX);
       // TexLab's features with the plugin's own: whole texts synced (the
       // engine's are whole), and no inlay hints, which Vienna doesn't show.
       void startTexLab(params).then((server) => {
@@ -1033,6 +1153,8 @@ port.onmessage = (event) => {
               ...features,
               textDocumentSync: 1,
               executeCommandProvider: { commands: [EXPORT_PDF] },
+              // Aufbau's reports on every file, for how theorems stand.
+              experimental: { vienna: { diagnostics: "project" } },
             },
             serverInfo: { name: "latex", version: "0.1.0" },
           },
@@ -1045,6 +1167,7 @@ port.onmessage = (event) => {
       if (path === null) return;
       files.set(path, { text, version });
       textMap.set(path, text);
+      if (project.set(uri, text)) theoriesChanged = true;
       useTexLab((server) => server.notify(method, params));
       scheduleLint();
       dirty.add(path);
@@ -1058,6 +1181,7 @@ port.onmessage = (event) => {
       if (path === null || typeof text !== "string") return;
       files.set(path, { text, version: params.textDocument.version });
       textMap.set(path, text);
+      if (project.set(params.textDocument.uri, text)) theoriesChanged = true;
       useTexLab((server) => server.notify(method, params));
       scheduleLint();
       dirty.add(path);
@@ -1073,6 +1197,7 @@ port.onmessage = (event) => {
       files.delete(path);
       textMap.delete(path);
       lint.delete(path);
+      if (project.delete(params.textDocument.uri)) theoriesChanged = true;
       useTexLab((server) =>
         server.notify("workspace/didDeleteFiles", {
           files: [{ uri: params.textDocument.uri }],
@@ -1081,6 +1206,18 @@ port.onmessage = (event) => {
       scheduleLint();
       dirty.add(path);
       schedule();
+      return;
+    }
+    case "vienna/diagnostics": {
+      const { uri, version } = params.textDocument;
+      const path = pathOf(uri, root);
+      const file = path === null ? undefined : files.get(path);
+      // About a text this plugin no longer has: a newer report follows.
+      if (!file || version !== file.version) return;
+      if (project.report(uri, params.diagnostics)) {
+        theoriesChanged = true;
+        schedule();
+      }
       return;
     }
     case "workspace/executeCommand":

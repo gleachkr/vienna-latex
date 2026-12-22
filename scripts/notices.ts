@@ -16,7 +16,7 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dir, "..");
 
 /** What the plugin imports. */
-const PACKAGES = ["glyphtex-engine", "pdfjs-dist"];
+const PACKAGES = ["@aufbau/syntax", "glyphtex-engine", "pdfjs-dist"];
 
 interface Found {
   name: string;

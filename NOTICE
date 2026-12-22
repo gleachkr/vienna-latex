@@ -4,9 +4,10 @@ Copyright 2026 Graham Leach-Krouse
 Licensed under the GNU General Public License, version 3 (see LICENSE):
 it compiles in TexLab, which is under that licence.
 
-The built plugin bundles code by others, each under its own licence,
-listed with its licence text in THIRD-PARTY-NOTICES.md: among them
-TexLab (GPL-3.0), built for the browser from its source and our patch
+The built plugin bundles Vienna's @aufbau/vienna-project (Apache 2.0, by
+the same author) and code by others, each under its own licence, listed
+with its licence text in THIRD-PARTY-NOTICES.md: among them TexLab
+(GPL-3.0), built for the browser from its source and our patch
 (texlab/). The files it pins and Vienna downloads (the TeX engine's
 WebAssembly and bundle) and the TeX files it fetches come from their own
 hosts, under their own licences.

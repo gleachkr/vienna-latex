@@ -20,10 +20,15 @@ export type ToView =
       height: number;
     };
 
-/**
- * A place double-clicked on a page, as a mark is given: its source wanted.
- * With the document drawn, which may not be the one the worker shows now.
- */
-export type FromView = {
-  sync: { document: string; page: number; x: number; y: number };
-};
+export type FromView =
+  /**
+   * A place double-clicked on a page, as a mark is given: its source
+   * wanted. With the document drawn, which may not be the one the worker
+   * shows now.
+   */
+  | { sync: { document: string; page: number; x: number; y: number } }
+  /**
+   * A cited theorem clicked: show it, by id; or the line of its proof
+   * cited, by label.
+   */
+  | { show: string; step?: string };
