@@ -73,6 +73,12 @@ let open: {
   task: pdfjs.PDFDocumentLoadingTask;
   doc: pdfjs.PDFDocumentProxy;
 } | null = null;
+/**
+ * Settled unless the mouse is pressed on the pages. They're not replaced
+ * while it is: what it's on would go, and its click with it.
+ */
+let unpressed = Promise.resolve();
+let letUp = () => {};
 /** Pages being drawn, to stop if they go out of sight first. */
 const painting = new Map<HTMLElement, { cancel(): void }>();
 
@@ -243,6 +249,7 @@ async function draw(pdf: Uint8Array, name: string): Promise<void> {
       y += height + GAP;
     }
     await Promise.all(seen.map((holder) => paint(holder, doc)));
+    await unpressed;
     if (mine !== drawing) return;
     letGo();
     pages.replaceChildren(...holders);
@@ -270,6 +277,18 @@ async function draw(pdf: Uint8Array, name: string): Promise<void> {
 /** A page's scale: CSS pixels per PDF point. */
 const scaleOf = (holder: HTMLElement) =>
   holder.clientWidth / Number(holder.dataset.width || 1);
+
+pages.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  letUp();
+  unpressed = new Promise((resolve) => {
+    letUp = resolve;
+  });
+});
+// The click comes right after the button's up; which, after a drag or a
+// menu, may not be said.
+for (const type of ["pointerup", "pointercancel", "dragstart", "contextmenu"])
+  window.addEventListener(type, () => setTimeout(() => letUp()));
 
 pages.addEventListener("dblclick", (event) => {
   const holder = (event.target as Element | null)?.closest<HTMLElement>(

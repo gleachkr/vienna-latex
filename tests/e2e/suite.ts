@@ -532,18 +532,23 @@ const scenarios: Scenario[] = [
         (d) => d.reddish > proved.reddish + 5,
         "l9, unknown",
       );
-      // Clicked: the line, in the proof.
-      for (let tries = 0; ; tries++) {
-        await page.inFrames(() => {
-          document
-            .querySelector('.pages .cited[title^="Show line l4"]')
-            ?.setAttribute("data-e2e", "step");
-        });
-        await page.clickInFrame(".plugin-panel-frame", "[data-e2e=step]");
-        await Bun.sleep(300);
-        if (await page.eval<boolean>(currentIs("eq.auf"))) break;
-        if (tries === 10) throw new Error("The link didn't show the step");
-      }
+      // Clicked: the line, in the proof. An edit drawn while the button's
+      // down doesn't take the click.
+      await page.inFrames(() => {
+        document
+          .querySelector('.pages .cited[title^="Show line l4"]')
+          ?.setAttribute("data-e2e", "step");
+      });
+      await page.holdInFrame(
+        ".plugin-panel-frame",
+        "[data-e2e=step]",
+        async () => {
+          await page.caret("Checked as");
+          await page.type("z");
+          await Bun.sleep(2500); // compiled, and would be drawn
+        },
+      );
+      await page.waitFor(currentIs("eq.auf"), "the step's file");
       await page.waitFor(
         "document.querySelector('.cm-activeLine')?.textContent.startsWith('l4:')",
         "the caret on l4",
