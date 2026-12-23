@@ -218,7 +218,7 @@ describe("documents citing the project", () => {
     bundle = await unpackTarGz(
       await Bun.file(`${at}/tectonic-bundle.tar.gz`).bytes(),
     );
-  });
+  }, 60_000);
 
   async function compiled(source: string) {
     const engine = await TexEngine.load(wasm);

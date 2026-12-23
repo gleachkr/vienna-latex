@@ -164,6 +164,11 @@ class TimedOut extends Stopped {}
 class Interrupted extends Stopped {}
 
 let engine: Promise<Engine> | null = null;
+/**
+ * Engines not started yet, held here: else only their workers' own
+ * callbacks refer to them, and Firefox may collect the lot, unanswered.
+ */
+const starting = new Set<Engine>();
 let failure: string | null = null;
 /** Package sets installed besides the default ones: a new engine has them. */
 const packs = new Set<string>();
@@ -254,6 +259,7 @@ async function start(): Promise<Engine> {
     names: new Set(),
     ended: null,
   };
+  starting.add(started);
   started.worker.onmessage = (event: MessageEvent<EngineReply>) => {
     const reply = event.data;
     const then = started.calls.get(reply.id);
@@ -280,6 +286,8 @@ async function start(): Promise<Engine> {
   } catch (error) {
     end(started, error instanceof Error ? error : new Error(String(error)));
     throw error;
+  } finally {
+    starting.delete(started);
   }
 }
 
