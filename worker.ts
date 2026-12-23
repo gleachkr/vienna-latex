@@ -1236,6 +1236,16 @@ port.onmessage = (event) => {
         });
         return;
       }
+      // Said while it runs (the document may need compiling first): the
+      // answer ends it.
+      if (params.workDoneToken !== undefined)
+        send({
+          method: "$/progress",
+          params: {
+            token: params.workDoneToken,
+            value: { kind: "begin", title: "Exporting PDF…" },
+          },
+        });
       exportPdf().then(
         () => send({ id, result: null }),
         (error) =>
